@@ -18,15 +18,31 @@ const designTitle=d=>d.kind==='template'?d.title||catalog[d.subject][0]:d.kind==
 function productPic(p,html){if(p===2)return '<span class="mock p2">'+bottle(html)+'</span>';return '<span class="mock p'+p+'">'+(p===1?'<img class="duck" alt="米白棉帆布袋" src="/assets/tote.svg"><span class="tape">'+html+'</span>':html)+'</span>'}
 function preset(i,p){return productPic(p,'<img alt="'+catalog[i][0]+'" src="'+previewArt(i,p)+'">')}
 function timeEta(seconds){return dateFmt(seconds)}
-async function getShop(){let a=await api('catalog');cfg=a.shop;stock=a.products;reward=a.perks}
+let shelfMode=false;
+async function getShop(){
+ let a;
+ try{
+  a=await api('catalog');shelfMode=false;
+  try{localStorage.setItem('jy-catalog',JSON.stringify({shop:a.shop,products:a.products}))}catch{}
+ }catch(e){
+  a=JSON.parse(localStorage.getItem('jy-catalog')||'null');if(!a)throw e;
+  a.perks={offer:'',amount:0,available:0,completed:0};shelfMode=true
+ }
+ cfg=a.shop;stock=a.products;reward=a.perks
+}
 function header(){
  el('offer').innerHTML=cfg.active?(reward.amount?'<b>'+(reward.offer==='first'?'首单礼遇':'集章回礼')+' · 自动减 '+money(reward.amount)+'</b>　｜　':'')+'到店自提，现场结算':'门店暂停接单 · 可以先把喜欢的设计存下来';
- const nav=[['home','store','逛一逛'],['diy','wand','自己设计'],['saved','heart','我的收藏'],['orders','orders','我的订单']];
- el('head').innerHTML='<div class="page row"><button class="brand" onclick="goShop(\'home\')">'+logo()+'<span class="brandSub">武汉定制小店</span></button><nav class="flex">'+nav.map(([r,i,t])=>'<button class="'+(shopRoute===r?'on':'')+'" onclick="'+(r==='diy'?'startDIY()':"goShop('"+r+"')")+'">'+icon(i)+t+'</button>').join('')+'</nav><div class="hActions flex"><button class="quiet" onclick="showStore()">'+icon('pin')+' 取货</button><button id="bagButton" class="btn" onclick="goShop(\'cart\')">'+icon('bag')+'购物袋 <small>'+cart.reduce((a,v)=>a+v.qty,0)+'</small></button></div></div>';
- el('bottom').innerHTML='<div class="page row"><span>街印　 /　 武汉定制小店　　试营业演示</span><button class="links" onclick="showStore()">'+icon('pin')+safe(cfg.place)+'　'+safe(cfg.hours)+'</button></div>'
+ if(shelfMode)el('offer').textContent='离线浏览 · 可保存设计，联网后核对价格和下单';
+ const nav=[['home','store','逛一逛'],['diy','wand','自己设计'],['saved','heart','我的收藏'],['cart','bag','购物袋'],['orders','orders','我的订单']];
+ const count=cart.reduce((a,v)=>a+v.qty,0);
+ el('head').innerHTML=`<div class="page row"><button class="brand" onclick="goShop('home')">${logo()}<span class="brandSub">武汉定制小店</span></button>
+ <nav class="flex" aria-label="小店菜单">${nav.map(([r,i,t])=>`<button ${r==='cart'?'id="bagButton"':''} ${shopRoute===r?'class="on" aria-current="page"':''} onclick="${r==='diy'?'startDIY()':"goShop('"+r+"')"}">${icon(i)}${t}${r==='cart'&&count?'<small class="bagN">'+count+'</small>':''}</button>`).join('')}</nav>
+ <div class="hActions"><button id="aiHelp" class="btn" onclick="chatOpen()">${icon('talk')}AI 客服<span class="ping" hidden></span></button></div></div>`;
+ badgeChat();
+ el('bottom').innerHTML='<div class="page row"><span>街印　 /　 武汉定制小店　　试营业演示 · 门店可见加袋品类与咨询</span><button class="links" onclick="showStore()">'+icon('pin')+safe(cfg.place)+'　'+safe(cfg.hours)+'</button></div>'
 }
 function showStore(){
- showDialog('到店自提','<div class="pickup"><h3>'+safe(cfg.place)+'</h3><p>'+safe(cfg.hours)+'</p></div><h3 class="subhead">下单后怎么取？</h3><p>门店接单后预计 '+cfg.eta+' 分钟备好，具体以“我的订单”中的可取状态为准。'+safe(cfg.message)+'</p><h3 class="subhead">定制与取消</h3><p>接单前可在本浏览器自助取消。接单后需要改动，请直接同门店沟通。请保留取货码，清除本地数据或更换浏览器可能无法再查到本单。</p><div class="rule"></div><p class="muted">本店当前为本地试用，不在线扣款。只有下单时会提交定稿、数量、取货称呼和备注。照片原文件、录音和未提交的草稿不发送。</p>')
+ showDialog('到店自提','<div class="pickup"><h3>'+safe(cfg.place)+'</h3><p>'+safe(cfg.hours)+'</p></div><h3 class="subhead">下单后怎么取？</h3><p>门店接单后预计 '+cfg.eta+' 分钟备好，具体以“我的订单”中的可取状态为准。'+safe(cfg.message)+'</p><h3 class="subhead">定制与取消</h3><p>接单前可在本浏览器自助取消。接单后需要改动，请直接同门店沟通。请保留取货码，清除本地数据或更换浏览器可能无法再查到本单。</p><div class="rule"></div><p class="muted">试用期间不在线扣款。门店可见加袋品类、咨询和订单记录。仅下单时提交定稿、取货称呼和备注。照片原文件、录音和未提交的草稿不发送。</p>')
 }
 function goShop(view){if(sending&&view!=='orders'&&view!=='cart')return;
  if(view!=='diy'&&shopRoute==='diy'&&edit)remember();
@@ -107,7 +123,7 @@ function showEditor(){
  '<div class="box"><p class="panelLabel">'+(mine?'用自己的照片':fixed?'上次的定稿':'武汉图鉴 / '+catalog[d.subject][0])+'</p><div class="row"><h1>'+safe(g.name)+'</h1><strong class="deal">'+money(g.price)+'</strong></div><p class="muted small">'+safe(g.sub)+'　·　'+(available(p)?'可订 '+g.stock+' 件':'暂时售罄')+'</p>'+
  (!fixed?'<h3 class="subhead">挑一件商品</h3><div class="choiceLine">'+stock.map(a=>'<button data-pid="'+a.id+'" onclick="setProduct('+a.id+')" class="opt '+(a.id===p?'on':'')+'">'+safe(a.name)+'<small>'+(available(a.id)?money(a.price):'暂停售卖')+'</small></button>').join('')+'</div><h3 class="subhead row">设计图案<button class="links" id="uploadAgain" onclick="chooseImage()">'+icon('up')+(mine?'换张图片':'上传图片')+'</button></h3><div class="segment"><button id="artMode" class="'+(!mine?'on':'')+'" onclick="useTemplates()">武汉图案</button><button id="photoMode" class="'+(mine?'on':'')+'" onclick="usePhoto()">我的照片</button></div><div class="designTools" id="editor">'+(mine?photoSettings():presets())+'</div>':'<div class="storeTip">这是已收到的定稿。可以调整数量，需换图请重新设计。</div>')+
  (p===2?'<div class="openerText"><b>取下开啤酒，放回当冰箱贴。</b><br>底部金属撬口不印刷，背面是磁吸垫。<button class="links" onclick="seeFull()">看正反结构 ↗</button></div>':'')+'<div class="qc" id="qc"></div><div class="rule"></div><div class="row"><b>数量</b>'+step(d.qty,'editQty(-1)','editQty(1)')+'</div>'+
- '<div class="buy">'+(!fixed?'<button class="btn line" id="saveBtn" onclick="bookmark()">'+icon('heart')+'保存设计</button>':'')+'<button class="btn hot" id="addBtn" onclick="addItem()"></button></div><p class="small muted" style="margin-top:12px">到店自提 · 现场付款。请在下单前检查裁切范围和文字。</p></div></div>';
+ '<div class="buy">'+(!fixed?'<button class="btn line" id="saveBtn" onclick="bookmark()">'+icon('heart')+'保存设计</button>':'')+'<button class="btn hot" id="addBtn" onclick="addItem()"></button></div><p class="small muted" style="margin-top:12px">门店可见加袋的商品种类。照片和录音留在本机，下单时才发送定稿。</p></div></div>';
  drawStage();bindDrop();editQty(0);schedule()
 }
 function presets(){
@@ -248,6 +264,7 @@ async function addOneLine(){
  d.thumb=await renderJPEG(d,228);
  let next=[...cart];if(editIndex>=0&&next[editIndex])next[editIndex]=d;else next.push(d);
  await putCart(next);editIndex=-1;
+ api('activity',{pid:d.pid,request:token()}).catch(()=>{});
  showDialog(icon('check')+' 已加入购物袋','<div class="flex"><div class="thumb">'+itemThumb(d,'设计缩略图')+'</div><div class="grow"><b>'+safe(designTitle(d))+'</b><p>'+safe(stock[d.pid].name)+' × '+d.qty+'</p></div><strong>'+money(stock[d.pid].price*d.qty)+'</strong></div><div class="rule"></div><p class="muted">想配一套？同一幅图也可以试试其他商品。</p><div class="flex wrap" style="margin:12px 0 24px">'+stock.filter(x=>x.id!==d.pid&&available(x.id)&&d.kind!=='fixed').map(x=>'<button class="chip" onclick="shut();setProduct('+x.id+')">'+safe(x.name)+' '+money(x.price)+'</button>').join('')+'</div><div class="actions"><button class="btn line" onclick="shut()">继续设计</button><button class="btn hot" id="goCheckout" onclick="goShop(\'cart\')">去结算 '+icon('arrow')+'</button></div>')
 }
 function captureFields(){
@@ -266,12 +283,12 @@ function checkStock(){
 async function cartUI(){
  await getShop();if(shopRoute!=='cart')return;header();
  if(!cart.length){el('main').innerHTML=empty('购物袋还是空的','选一张喜欢的照片，就能开始你的定制。','<button class="btn" onclick="goShop(\'home\')">看看武汉灵感</button>');return}
- let bill=quoteTotal(cart),warn=checkStock();
+ let bill=quoteTotal(cart),warn=shelfMode?'离线浏览，联网后再确认价格并下单。':checkStock();
  el('main').innerHTML='<section class="section"><div class="row"><h2>确认你的作品</h2><button class="links" onclick="goShop(\'home\')">继续逛逛 '+icon('arrow')+'</button></div>'+
  '<div class="cartlayout"><div class="box"><h3>购物袋 · '+cart.length+' 款</h3>'+cart.map((it,i)=>'<article class="cartitem"><button class="thumb" aria-label="预览第'+(i+1)+'款" onclick="proofItem('+i+')">'+itemThumb(it,'定稿')+'</button><div class="grow"><div class="row"><h3>'+safe(designTitle(it))+'</h3><b>'+money(stock[it.pid].price*it.qty)+'</b></div><p class="muted">'+safe(stock[it.pid].name)+' · '+sizes[it.pid].join(' × ')+' mm</p><p class="muted small">'+safe(describe(it))+'</p><div class="row controls">'+step(it.qty,'revise('+i+',-1)','revise('+i+',1)')+'<div class="links"><button onclick="proofItem('+i+')">放大</button><button onclick="captureFields();openEdit(cart['+i+'],'+i+')">编辑</button><button onclick="revise('+i+',\'remove\')">移除</button></div></div></div></article>').join('')+'</div>'+
  '<form class="box checkout" id="checkout"><h3>到店自提</h3><div class="pickup" style="margin-top:13px"><b>'+safe(cfg.place)+'</b><p>'+safe(cfg.hours)+'<br>门店接单后预计 '+cfg.eta+' 分钟，请以订单进度为准。</p></div>'+
  '<label>取货称呼<input id="buyer" maxlength="20" required value="'+safe(guestName)+'" placeholder="昵称就可以"></label><label>给店家的备注（选填）<textarea id="comment" rows="2" maxlength="150" placeholder="例如　请把两份单独包装">'+safe(note)+'</textarea></label>'+costs({...bill,state:0})+
- '<label class="confirm"><input type="checkbox" id="agree" required><span>已确认设计、清晰度及金额，有权使用所选素材，同意门店为本单接收定稿。</span></label><p class="error" id="cartError">'+safe(warn)+'</p><button id="place" class="btn hot block" '+(warn||!cfg.active?'disabled':'')+'>'+(cfg.active?'提交订单 · '+money(bill.total-bill.discount):'门店暂停接单')+'</button><p style="margin-top:10px" class="small muted">现场结算，不会在线扣款。请在原浏览器查看订单或记录取货码。</p></form></div></section>';
+ '<label class="confirm"><input type="checkbox" id="agree" required><span>已确认设计、清晰度及金额，有权使用所选素材，同意门店接收并保存本单定稿和订单资料。</span></label><p class="error" id="cartError">'+safe(warn)+'</p><button id="place" class="btn hot block" '+(warn||!cfg.active?'disabled':'')+'>'+(cfg.active?'提交订单 · '+money(bill.total-bill.discount):'门店暂停接单')+'</button><p style="margin-top:10px" class="small muted">现场结算，不会在线扣款。请在原浏览器查看订单或记录取货码。</p></form></div></section>';
  el('checkout').onsubmit=e=>{e.preventDefault();placeOrder()}
 }
 async function proofItem(i){
@@ -302,14 +319,16 @@ function orderListRow(o){
 }
 let known='';
 async function myOrders(silent=false){
- let r=await api('orders');if(shopRoute!=='orders')return;
+ let r;try{r=await api('orders')}catch(e){
+ if(!silent&&shopRoute==='orders')el('main').innerHTML=empty('订单需要联网查看','恢复连接后会自动刷新，请保留当前浏览器。','<button class="btn" onclick="myOrders()">重新连接</button>');
+ return}if(shopRoute!=='orders')return;
  let stamp=JSON.stringify(r);
  if(silent&&known===stamp&&el('olist'))return;known=stamp;reward=r.perks;header();
- el('main').innerHTML='<div id="olist" class="section narrow"><div class="row"><h2>我的订单</h2><button class="btn sm line" onclick="myOrders()">'+icon('refresh')+'刷新</button></div><p class="muted">仅显示本浏览器的订单。点击订单查看取货码和制作进度。</p>'+(r.orders.map(orderListRow).join('')||empty('还没有订单','把喜欢的照片做成一份礼物。','<button class="btn" onclick="startDIY()">去设计</button>'))+club()+'</div>';
+ el('main').innerHTML='<div id="olist" class="section narrow"><div class="row"><h2>我的订单</h2><button class="btn sm line" onclick="myOrders()">'+icon('refresh')+'刷新</button></div>'+pickupBox(r.orders)+'<p class="muted">仅显示本浏览器的订单。点开任一订单查看制作进度。</p>'+(r.orders.map(orderListRow).join('')||empty('还没有订单','把喜欢的照片做成一份礼物。','<button class="btn" onclick="startDIY()">去设计</button>'))+club()+'</div>';
  if(silent&&selectedId&&el('modal').open)await openOrder(selectedId,true)
 }
 async function openOrder(id,keep=false){
- if(shopRoute!=='orders')return;let o=await api('one',{id});if(shopRoute!=='orders'||(keep&&!el('modal').open))return;
+ if(shopRoute!=='orders')return;let o=await api('one',{id});if(shopRoute!=='orders'||(keep&&(!el('modal').open||selectedId!==id)))return;
  let old=el('modal').scrollTop;selectedId=o.id;
  let stepText=['等待店家接单，预计时间将在接单后更新','已接单，预计 '+timeEta(o.eta)+' 可取','正在制作，预计 '+timeEta(o.eta)+' 可取','已备好，请到店出示此码','取货完成，本单已集章','本单已取消，未收款'][o.state];
  showDialog('订单详情','<div class="row">'+pill(o.state)+'<small>'+o.id+'</small></div>'+
@@ -330,8 +349,62 @@ async function again(id){
 }
 el('modal').addEventListener('close',()=>{if(!el('modal').open)selectedId=''});
 window.addEventListener('hashchange',route);
-setInterval(()=>{if(document.hidden||sending)return;if(shopRoute==='orders')myOrders(true).catch(()=>{});else if(shopRoute==='home')api('catalog').then(r=>{if(shopRoute==='home'&&JSON.stringify([cfg,stock,reward])!==JSON.stringify([r.shop,r.products,r.perks])){cfg=r.shop;stock=r.products;reward=r.perks;header();home()}}).catch(()=>{})},4400);
+setInterval(()=>{if(document.hidden||sending||!cfg)return;if(shopRoute==='orders')myOrders(true).catch(()=>{});else if(shopRoute==='home')api('catalog').then(r=>{if(shopRoute==='home'&&(shelfMode||JSON.stringify([cfg,stock,reward])!==JSON.stringify([r.shop,r.products,r.perks]))){shelfMode=false;cfg=r.shop;stock=r.products;reward=r.perks;header();home()}}).catch(()=>{})},12000);
 async function start(){
  try{await getShop();if(location.hash==='#opener'){edit=freshData(2,6);history.replaceState(null,'','#diy')}cart=await cache('cart')||[];stash=await cache('saved')||[];await route()}catch(e){el('main').innerHTML=empty('小店暂时没有连上',safe(e.message),'<button class="btn" onclick="location.reload()">重新连接</button>');console.error(e)}
 }
 start();
+
+function pickupBox(orders){
+ const ready=orders.filter(o=>o.state===3);
+ return `<section class="pickupPanel"><div class="row"><div>${icon('pin')} <b>到店取货${ready.length?' · '+ready.length+' 笔可取':''}</b></div><button id="pickupGuide" class="links" onclick="showStore()">取货说明</button></div>${ready.length?ready.map(o=>`<button class="btn" onclick="openOrder('${o.id}')">出示取货码 · ${o.id.slice(-6)}</button>`).join(''):`<p>${safe(cfg.place)} · ${safe(cfg.hours)}</p><p>订单变为「待取货」后，点开订单出示取货码。</p>`}</section>`
+}
+let chatPending=false,unreadChat=false,chatSession=0;
+function badgeChat(){const p=el('aiHelp')?.querySelector('.ping');if(p)p.hidden=!unreadChat}
+const leadChat='<div class="hello"><b>想给谁挑一份武汉礼物？</b><p>告诉我预算和送礼对象，也可以问定制、订单和取货。</p></div>';
+async function readChat(){
+ if(document.hidden||(!el('chatLog')&&!localStorage.getItem('jy-contact')))return;
+ const active=el('modal').open&&!!el('chatLog');
+ const r=await api('thread',{since:active?0:Number(localStorage.getItem('jy-read'))||0});
+ const last=r.messages.at(-1)?.id||0;
+ if(el('modal').open&&el('chatLog')&&active){
+   fillThread(r.messages,leadChat);
+   if(last)localStorage.setItem('jy-read',last);unreadChat=false;
+   if(!chatPending)el('msgInfo').textContent=r.waiting?'已转人工，店员回复会显示在这里。':'';
+ }else if(r.messages.some(m=>m.role==='staff'&&m.id>Number(localStorage.getItem('jy-read')||0)))unreadChat=true;
+ badgeChat()
+}
+async function chatOpen(){
+ selectedId='';chatSession++;const sid=chatSession;
+ showDialog(icon('talk')+' 街印 AI 客服',`<div class="privacy">咨询会保存到门店，AI 由赛事 DeepSeek 提供。请勿发送电话、地址或取货码。</div><div id="chatLog" aria-live="polite">${leadChat}</div><div class="quick">${['送长辈选什么？','怎么印照片？','订单到哪了？','转人工'].map(t=>'<button type="button" class="chip">'+t+'</button>').join('')}</div>${composer('问问街印…')}`,'chatDialog');
+ const form=el('compose'),field=el('ask');
+ field.value=sessionStorage.getItem('jy-draft')||'';
+ field.oninput=()=>sessionStorage.setItem('jy-draft',field.value);
+ form.onsubmit=e=>{e.preventDefault();sendQuestion(field.value,sid)};
+ document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>sendQuestion(b.textContent,sid));
+ await readChat().catch(()=>feedback('msgInfo','连接中断，正在重试。'));
+}
+async function sendQuestion(body,sid){
+ body=body.trim();if(chatPending||!body)return;
+ const old=JSON.parse(sessionStorage.getItem('jy-retry')||'null');
+ const obj=old?.body===body?old:{body,request:token()};
+ sessionStorage.setItem('jy-retry',JSON.stringify(obj));localStorage.setItem('jy-contact','yes');
+ chatPending=true;const field=el('ask');field.value='';field.disabled=true;el('sendMsg').disabled=true;
+ el('msgInfo').textContent=body==='转人工'?'正在联系门店…':'正在发送，请稍候…';
+ const box=el('chatLog');box.insertAdjacentHTML('beforeend',chatRows([{role:'user',body,ts:Date.now()/1000}]));box._html='';box.scrollTop=box.scrollHeight;
+ try{
+  const r=await api('ask',obj);
+  sessionStorage.removeItem('jy-retry');sessionStorage.removeItem('jy-draft');
+  if(sid===chatSession&&el('chatLog')){fillThread(r.messages,leadChat);el('msgInfo').textContent=r.waiting?'已转人工，店员回复会显示在这里。':'';box.scrollTop=box.scrollHeight}
+ }catch(e){field.value=body;sessionStorage.setItem('jy-draft',body);feedback('msgInfo',e.message+' · 可重发同一句，记录会自动去重。')}
+ finally{chatPending=false;field.disabled=false;if(el('sendMsg'))el('sendMsg').disabled=false}
+}
+setInterval(()=>{if(!chatPending&&el('modal').open&&el('chatLog'))readChat().catch(()=>{})},3600);
+setInterval(()=>{if(!chatPending&&!el('modal').open)readChat().catch(()=>{})},20000);
+addEventListener('online',()=>{if(!cfg)location.reload();else{captureFields();getShop().then(()=>{header();if(shopRoute==='cart'&&!sending)cartUI();if(shopRoute==='home')home()}).catch(()=>{});readChat().catch(()=>{});if(shopRoute==='orders')myOrders().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg)readChat().catch(()=>{})});
+
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+addEventListener('offline',()=>{shelfMode=true;if(cfg)header()});
+
+setInterval(async()=>{if(shelfMode&&!document.hidden&&navigator.onLine&&!sending){try{await getShop();if(!shelfMode){header();if(shopRoute==='cart'){captureFields();await cartUI()}else if(shopRoute==='orders')await myOrders();else if(shopRoute==='home')home()}}catch{}}},4000);

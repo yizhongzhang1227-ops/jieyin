@@ -22,3 +22,13 @@ dialog{border:0;border-radius:17px;box-shadow:var(--shadow);width:min(94vw,600px
 .productHelp{margin-top:17px;line-height:1.65}.productHelp b{font-size:18px}.productHelp p{margin-top:6px}
 .metalDetail{width:min(90vw,600px);max-height:88dvh;overflow:auto;background:white;border-radius:16px;padding:20px;margin:auto;text-align:left}
 #light:has(.metalDetail){overflow:auto}.orderline .links+.muted{margin-top:4px}
+
+.chatDialog{width:min(520px,96vw);border-radius:22px}
+.chatDialog .dhead{background:#144739;color:white}.chatDialog .dhead h2{font-size:19px;display:flex;align-items:center;gap:10px}.chatDialog .dhead .round{color:var(--ink);background:white}
+.chatDialog .dpad{display:flex;flex-direction:column;height:min(640px,78dvh);padding:0 18px 12px;gap:10px}
+.privacy,.linked{padding:12px 0 8px;font-size:13px;color:#59685e;line-height:1.55}.linked,.quick{display:flex;gap:6px;overflow:auto;flex:none;scrollbar-width:thin}.quick button,.linked button{font-size:13px;padding:7px 11px;white-space:nowrap;flex:none;border:1px solid #d3dfd4;color:#195341;border-radius:20px}
+#chatLog{flex:1;min-height:86px;overflow:auto;overscroll-behavior:contain;padding:8px 16px 18px;margin:0 -18px;background:#f6f7f1}
+.hello{padding:16px;background:#e3eee0;border-radius:16px 16px 16px 3px;color:#184935;margin:8px 0}.hello b{font-size:17px}.hello p{margin-top:5px}
+.bubble{display:flex;align-items:flex-start;flex-flow:column;gap:4px;margin-top:14px}.bubble small{color:#59685e}.bubble>div{font-size:16px;line-height:1.65;padding:10px 14px;max-width:88%;border-radius:3px 16px 16px;background:white;border:1px solid #e3e8df;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.mine{align-items:flex-end}.mine>div{border-radius:16px 3px 16px 16px;background:#164c3e;color:white;border:0}.m-guide>div,.m-manual>div{background:#fff1d5;color:#7d471d}.m-activity>div,.m-order>div{background:transparent;border:0;color:#466055;padding:0;font-size:14px}
+#compose{display:flex;gap:8px}#compose input{font-size:16px;flex:1}#msgInfo{min-height:18px;font-size:13px;color:#a8452c}
+@media(max-width:480px){.chatDialog .dpad{height:min(76dvh,610px);padding:0 13px 10px}#chatLog{margin:0 -13px}.chatDialog .dhead{padding:10px 14px}}

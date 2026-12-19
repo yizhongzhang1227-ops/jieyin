@@ -44,3 +44,14 @@ body{--cream:#faf9f3;--forest:#174b3e;--hot:#cb4428}#offer{min-height:32px;color
 .openerText{border-radius:11px;padding:12px 15px;background:#f2efe5;font-size:13px;color:#4b5148;margin:12px 0}
 .openerText b{font-size:14px;color:#1e4334}.openerText button{display:inline-block;margin-left:6px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:610px){.cardImg .p2{width:50%}.displayCase .p2{width:17%;left:28%;top:49%}.stageFoot .flex{gap:4px}.stageFoot .chip{font-size:11px}.stageFoot{gap:5px}.stageFoot .flex{flex-wrap:wrap}.stageFoot #stageInfo{font-size:11px}.openerText{padding:10px}}
+
+#head{position:sticky;top:0;z-index:24;isolation:isolate;background:transparent}
+#head:before{content:'';position:absolute;inset:0;z-index:-1;background:#faf9f3f7;transition:background .2s,box-shadow .2s}
+.moving #head:before{background:#faf9f3db;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 5px 20px #163e3212}
+.moving .brand .logo,.moving .homeBrand .logo{opacity:.87}.logo{transition:opacity .2s}
+#head .page{padding-top:env(safe-area-inset-top)}.stageBox{top:93px}
+#aiHelp{position:relative;font-size:15px;background:#164d3f;color:white;gap:8px;padding:10px 18px;min-height:43px}#aiHelp:hover{background:#246651}.ping,.bagN{position:absolute;background:#c03e22;color:white;border:2px solid #fffefa;border-radius:18px;right:-13px;top:-4px;min-width:20px;line-height:17px;padding:0 3px;font-size:12px}
+.ping{right:1px;min-width:13px;height:13px}.pickupPanel{margin:18px 0 14px;background:#e7efdf;padding:18px;border-radius:15px;color:#1a4a39}.pickupPanel p,.pickupPanel .btn{margin-top:6px}.pickupPanel .btn{margin-right:6px}
+@media(max-width:960px){.brand .brandSub{display:none}#head nav{gap:16px}}
+@media(max-width:780px){#aiHelp{font-size:14px;padding:8px 13px}.stageBox{top:76px}#head nav{gap:13px}}
+@media(max-width:610px){#head nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding-inline:3px}#head nav button{font-size:clamp(12px,3.35vw,14px);white-space:nowrap;gap:3px}#head nav button .ico{width:21px;height:21px}.bagN{right:9%;top:0}.stageBox{top:auto}#aiHelp{min-height:40px}.brand .logo strong{font-size:24px}#head .page{height:calc(62px + env(safe-area-inset-top))}}

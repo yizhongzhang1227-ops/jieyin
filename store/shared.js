@@ -9,7 +9,7 @@ bag:'M5 7H19L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9',add:'M5 12H19M12 5V19',minus:'M5 1
 function icon(key,solid=false){return '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="'+(solid?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>'}
 function logo(){return '<span class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="0" y="0" width="48" height="48" rx="15" fill="var(--hot)"/><path d="M10 25V20A14 14 0 0 1 38 20V25M15 23V20A9 9 0 0 1 33 20V23M20 22V20A4 4 0 0 1 28 20V22M8 30Q16 24 24 30T40 30M12 36Q18 32 24 36T36 36" fill="none" stroke="#fff9ec" stroke-width="2.6" stroke-linecap="round"/></svg><strong>街印<small>JIEYIN</small></strong></span>'}
 async function api(url,body={}){
- let res;try{res=await fetch('/api/'+url,{method:'POST',headers:{'Content-Type':'application/json','X-Visitor':visitor},body:JSON.stringify(body),cache:'no-store'})}catch{throw Error('无法连接门店，请确认服务正在运行后重试')}
+ let res;try{res=await fetch((isDesk&&location.pathname.startsWith('/desk')?'/api/staff/':'/api/')+url,{method:'POST',headers:{'Content-Type':'application/json','X-Visitor':visitor},body:JSON.stringify(body),cache:'no-store'})}catch{throw Error('无法连接门店，请确认服务正在运行后重试')}
  if(!res.ok){let d=await res.json().catch(()=>({}));throw Error(d.error||'操作未完成，请稍后重试')}
  if(url==='art')return res.blob();
  return await res.json()
@@ -32,7 +32,7 @@ async function enlarge(item,side='front'){
  light.showModal()
 }
 async function jpgDownload(item,side='front'){const b=await api('art',{item,side}); save('街印-'+item+'-'+(side==='front'?'正面':'背面')+'.jpg',b)}
-function lines(o){return o.items.map(t=>'<div class="orderline"><button class="thumb" onclick="enlarge('+t.id+')">'+itemThumb(t,'查看定稿')+'</button><div class="grow"><b>'+safe(t.title)+' · '+safe(t.name)+'</b><p class="muted">'+safe(t.details)+'</p>'+(t.pid===2?'<div class="links"><button onclick="seeHardware('+t.id+')">开瓶器正反面</button></div><p class="muted">磁吸背板与开瓶口为五金件，只印上方 60 × 60 mm 图案。</p>':'')+'<div class="links"><button onclick="enlarge('+t.id+')">查看正面</button>'+(t.pid===0?'<button onclick="enlarge('+t.id+',\'back\')">查看背面</button>':'')+(isDesk?'<button onclick="printPDF('+t.id+','+t.pid+')">定稿 PDF</button><button onclick="jpgDownload('+t.id+')">正面 JPG</button>'+(t.pid===0?'<button onclick="jpgDownload('+t.id+',\'back\')">背面 JPG</button>':''):'')+'</div></div><span>'+money(t.price)+' × '+t.qty+'</span></div>').join('')}
+function lines(o){return o.items.map(t=>'<div class="orderline"><button class="thumb" onclick="enlarge('+(typeof t.id==="string"?"'"+t.id+"'":t.id)+')">'+itemThumb(t,'查看定稿')+'</button><div class="grow"><b>'+safe(t.title)+' · '+safe(t.name)+'</b><p class="muted">'+safe(t.details)+'</p>'+(t.pid===2?'<div class="links"><button onclick="seeHardware('+(typeof t.id==="string"?"'"+t.id+"'":t.id)+')">开瓶器正反面</button></div><p class="muted">磁吸背板与开瓶口为五金件，只印上方 60 × 60 mm 图案。</p>':'')+'<div class="links"><button onclick="enlarge('+(typeof t.id==="string"?"'"+t.id+"'":t.id)+')">查看正面</button>'+(t.pid===0?'<button onclick="enlarge('+(typeof t.id==="string"?"'"+t.id+"'":t.id)+',\'back\')">查看背面</button>':'')+(isDesk?'<button onclick="printPDF('+(typeof t.id==="string"?"'"+t.id+"'":t.id)+','+t.pid+')">定稿 PDF</button><button onclick="jpgDownload('+(typeof t.id==="string"?"'"+t.id+"'":t.id)+')">正面 JPG</button>'+(t.pid===0?'<button onclick="jpgDownload('+(typeof t.id==="string"?"'"+t.id+"'":t.id)+',\'back\')">背面 JPG</button>':''):'')+'</div></div><span>'+money(t.price)+' × '+t.qty+'</span></div>').join('')}
 function trail(o){return '<h3 class="subhead">订单记录</h3>'+[...o.history].reverse().map(t=>'<div class="trace"><span>'+dateFmt(t.ts)+'</span><b>'+safe(t.what)+'</b></div>').join('')}
 function costs(o){return '<div class="cost"><div class="row"><span>商品小计</span>'+money(o.total)+'</div>'+(o.discount?'<div class="row deal"><span>'+(o.offer==='first'?'首单优惠':'集章回礼')+'</span>−'+money(o.discount)+'</div>':'')+'<div class="row"><b>'+(o.state===4?'已收款':o.state===5?'取消前合计':'到店应付')+'</b><strong>'+money(o.total-o.discount)+'</strong></div></div>'}
 function makeUID(){return token().slice(0,18)}
@@ -49,3 +49,24 @@ async function seeHardware(id){
  h.innerHTML='<button class="round" aria-label="关闭" onclick="el(\'light\').close()">'+icon('close')+'</button><div class="metalDetail">'+steelPics(photo)+'</div>';h.showModal()
 }
 function itemThumb(it,alt){let tag='<img alt="'+alt+'" src="'+it.thumb+'">';return it.pid===2?bottle(tag):tag}
+
+paths.talk='M20 15C22 6 17 3 12 3S2 6 3 13Q3 16 6 18L5 22L11 20Q18 20 20 15ZM8 11H8.1M12 11H12.1M16 11H16.1';
+const speaker={user:'顾客',ai:'街印 AI · DeepSeek',staff:'门店回复',manual:'转人工',guide:'门店提示',faq:'门店常见问答',pending:'连接提示',activity:'购物袋',order:'订单动态'};
+function chatRows(rows){
+ return rows.map(m=>{
+ const mine=isDesk?m.role==='staff':m.role==='user';
+ return `<div class="bubble ${mine?'mine':''} m-${m.role}" data-mid="${m.id}"><small>${mine?'我':speaker[m.role]}　${dateFmt(m.ts)}</small><div>${safe(m.body)}</div></div>`
+ }).join('')
+}
+function fillThread(rows,lead=''){
+ const box=el('chatLog');if(!box)return;
+ const html=lead+chatRows(rows);
+ if(box._html===html)return;
+ const stay=box.scrollHeight-box.scrollTop-box.clientHeight<72;
+ box.innerHTML=html;box._html=html;if(stay)box.scrollTop=box.scrollHeight;
+}
+function composer(placeholder){
+ return `<form id="compose"><input type="text" maxlength="400" autocomplete="off" aria-label="${placeholder}" placeholder="${placeholder}" id="ask" required><button class="btn" id="sendMsg">发送</button></form><div id="msgInfo" role="status"></div>`
+}
+function glass(){document.body.classList.toggle('moving',scrollY>20)}
+addEventListener('scroll',glass,{passive:true});glass();
