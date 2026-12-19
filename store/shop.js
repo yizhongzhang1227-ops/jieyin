@@ -1,6 +1,6 @@
 'use strict';
 let cfg,stock=[],reward,shopRoute='',edit=null,editIndex=-1,isBack=false,drag=null,renderN=0,heroFilter='all',cart=[],stash=[],sending=false,uploadHome=false,originalImg=null,editRev=0,selectedId='',note='',guestName=localStorage.getItem('jy-name')||'';
-let favs=JSON.parse(localStorage.getItem('jy-likes')||'[]'),lastKey=localStorage.getItem('jy-checkout')||token(),dirty=false;
+let lastKey=localStorage.getItem('jy-checkout')||token(),dirty=false;
 const projectDB=new Promise((yes,no)=>{let db=indexedDB.open('JY-shop-v1',1);db.onupgradeneeded=()=>db.result.createObjectStore('records');db.onsuccess=()=>yes(db.result);db.onerror=()=>no(db.error)});
 async function cache(k,v){
  const db=await projectDB;
@@ -8,7 +8,7 @@ async function cache(k,v){
 }
 async function putCart(next,change=true){await cache('cart',next);cart=next;if(change){lastKey=token();localStorage.setItem('jy-checkout',lastKey)}header()}
 async function putStash(next){await cache('saved',next);stash=next;header()}
-const seriesText=['初见武汉，寄一张金色的天际线。','把江面的起伏，印在桥下。','带走黎黄陂路的一角。','把同学的名字留在这个春天。','一枚红梅，收藏武汉的冬天。','写一句祝福，送给爱看荷花的人。','贴在冰箱上，随手开一瓶汽水。','给想念汉口老味道的朋友。','圆圆的早餐，和你一起出门。'];
+const seriesText=['初见武汉，寄一张金色的天际线。','把江面的起伏，印在桥下。','带走黎黄陂路的一角。','把同学的名字留在这个春天。','一枚红梅，留住武汉的冬天。','写一句祝福，送给爱看荷花的人。','贴在冰箱上，随手开一瓶汽水。','给想念汉口老味道的朋友。','圆圆的早餐，和你一起出门。'];
 const washes=['#f4dfbf','#d5e4e3','#ddcbbe','#f3dadb','#e4e4d7','#d9e4d7','#f2d9b6','#e5d3b2','#d3e4de'];
 const filters=[['all','全部灵感',[0,3,6,5,2,8,1,4,7]],['local','武汉旅行',[0,1,2]],['gifts','给家人',[5,7,8]],['campus','同学互赠',[3,6,0]],['love','国风花礼',[4,5,3]]];
 const freshData=(p,i)=>({id:makeUID(),pid:p,kind:'template',subject:i,k:0,title:catalog[i][0],face:i,color:-1,sound:null,strength:people[i].power,qty:1,ratio:'cover',turn:0,zoom:1,dx:0,dy:0,bg:'#fff8e7',note:'',dpi:0});
@@ -36,7 +36,7 @@ function header(){
  el('offer').hidden=!(shelfMode||!cfg.active||shopRoute==='cart');
  el('bottom').hidden=true;
  if(shelfMode)el('offer').textContent='离线浏览 · 可保存设计，联网后核对价格和下单';
- const nav=[['home','store','逛一逛'],['diy','wand','自己设计'],['saved','heart','我的收藏'],['cart','bag','购物袋'],['orders','orders','我的订单']];
+ const nav=[['home','store','逛一逛'],['diy','wand','自己设计'],['saved','image','我的设计'],['cart','bag','购物袋'],['orders','orders','我的订单']];
  const count=cart.reduce((a,v)=>a+v.qty,0);
  el('head').innerHTML=`<div class="page row"><button class="brand" onclick="goShop('home')">${logo()}<span class="brandSub">武汉定制小店</span></button>
  <nav class="flex" aria-label="小店菜单">${nav.map(([r,i,t])=>`<button ${r==='cart'?'id="bagButton"':''} ${(shopRoute===r||(shopRoute==='gallery'&&r==='home'))?'class="on" aria-current="page"':''} onclick="${r==='diy'?'startDIY()':"goShop('"+r+"')"}">${icon(i)}${t}${r==='cart'&&count?'<small class="bagN">'+count+'</small>':''}</button>`).join('')}</nav>
@@ -88,20 +88,31 @@ function home(){
    </div>
    <div class="coverActions">
     <button id="homeUpload" class="btn hot" onclick="chooseImage(true)">${icon('up')}上传照片试做</button>
-    <button id="seePatterns" class="btn" onclick="goShop('gallery')">选武汉图案</button>
+    <button id="seePatterns" class="btn" onclick="browseProducts()">选武汉图案</button>
    </div>
- </section>`
-}
-function gallery(){
- el('main').innerHTML=`<section id="pick" aria-labelledby="patternsTitle">
- <div class="row headings"><h2 id="patternsTitle">武汉图案</h2>
- <div class="filters" id="themes" aria-label="筛选图案"></div></div>
- <div class="grid" id="homegrid"></div></section>`;
+  <button class="browseHint" onclick="browseProducts()">下滑逛更多好物</button>
+ </section>${catalogHTML()}`;
  homeGrid()
 }
+let showcaseProduct=-1;
+function browseProducts(){
+ const target=el('pick');
+ if(!target)return goShop('gallery');
+ target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+}
+function catalogHTML(){
+ return `<section id="pick" class="page" aria-labelledby="patternsTitle">
+ <div class="row headings"><div><h2 id="patternsTitle">武汉好物</h2><p>九款武汉图案，选你喜欢的款式开始定制。</p></div><div id="formats" aria-label="按商品筛选"></div></div>
+ <div class="browseLine"><div class="filters" id="themes" aria-label="按主题筛选"></div><small id="patternCount"></small></div>
+ <div class="grid" id="homegrid"></div></section>`
+}
+function gallery(){
+ el('main').innerHTML=catalogHTML();homeGrid()
+}
 function refreshShowcase(){
- if(shopRoute==='home')home();
- if(shopRoute==='gallery'&&el('homegrid'))homeGrid()
+ if(shopRoute==='home'&&el('pick')){
+   const scrolled=window.scrollY;home();window.scrollTo(0,scrolled)
+ }else if(shopRoute==='gallery'&&el('homegrid'))homeGrid()
 }
 function riverScene(){
  // Keep the bridge and the fine river lines anchored to the lower edge on both aspect ratios.
@@ -129,23 +140,34 @@ function riverScene(){
  </g></svg>`
 }
 function draftTile(){
- cache('last').then(d=>{if(el('resume')&&d)el('resume').innerHTML='<div class="club"><div><b>上次做到这里</b><p>'+safe(designTitle(d))+' · '+safe(stock[d.pid].name)+'</p></div><div class="flex"><button class="links" onclick="forgetDraft()">清除草稿</button><button class="btn line" onclick="resumeLast()">继续设计 '+icon('arrow')+'</button></div></div>'})
+ cache('last').then(d=>{if(!el('resume')||!d)return;
+ const saved=stash.find(item=>item.id===d.id);
+ if(saved){
+  const comparable=({thumb,...rest})=>JSON.stringify(rest);
+  if(comparable(saved)===comparable(d))return
+ }
+ el('resume').innerHTML='<div class="club"><div><b>上次做到这里</b><p>'+safe(designTitle(d))+' · '+safe(stock[d.pid].name)+'</p></div><div class="flex"><button class="links" onclick="forgetDraft()">清除草稿</button><button class="btn line" onclick="resumeLast()">继续设计 '+icon('arrow')+'</button></div></div>'})
 }
 async function forgetDraft(){
  clearTimeout(writeTimer);await cache('last',null);edit=null;originalImg=null;editIndex=-1;showSaved();toast('已清除上次草稿，保存的作品不受影响')
 }
 async function resumeLast(){openEdit(await cache('last'))}
 function homeGrid(){
- el('themes').innerHTML=filters.map(([key,label])=>'<button class="chip '+(heroFilter===key?'on':'')+'" aria-pressed="'+(heroFilter===key)+'" onclick="heroFilter=\''+key+'\';homeGrid()">'+label+'</button>').join('');
- el('homegrid').innerHTML=filters.find(f=>f[0]===heroFilter)[2].map(cardTile).join('')
+ el('formats').innerHTML=[{id:-1,name:'精选'},...stock].map(g=>`<button aria-pressed="${showcaseProduct===g.id}" onclick="showcaseProduct=${g.id};homeGrid()">${safe(g.name)}</button>`).join('');
+ el('themes').innerHTML=filters.map(([key,label])=>`<button class="chip ${heroFilter===key?'on':''}" aria-pressed="${heroFilter===key}" onclick="heroFilter='${key}';homeGrid()">${label}</button>`).join('');
+ const picks=filters.find(f=>f[0]===heroFilter)[2];
+ el('patternCount').textContent=picks.length+' 款图案';
+ el('homegrid').innerHTML=picks.map(cardTile).join('')
 }
 function cardTile(i){
- const p=firstPid(people[i].product),good=stock[p],liked=favs.includes(i);
- return '<article class="card"><button class="cardBtn" onclick="startDIY('+p+','+i+')"><div class="cardImg" style="--wash:'+washes[i]+'">'+preset(i,p)+'<span class="ribbon">'+safe(good.name)+'</span></div><div class="cardText"><div class="row"><b>'+catalog[i][0]+'</b><strong>'+(available(p)?money(good.price):'暂不可买')+'</strong></div><p>'+seriesText[i]+'</p></div></button><button aria-label="'+(liked?'取消收藏':'收藏')+catalog[i][0]+'" aria-pressed="'+liked+'" class="round fav '+(liked?'yes':'')+'" onclick="like('+i+')">'+icon('heart',liked)+'</button></article>'
+ const p=showcaseProduct===-1?firstPid(people[i].product):showcaseProduct,good=stock[p];
+ return `<article class="card"><button class="cardBtn" onclick="startDIY(${p},${i})" ${available(p)?'':'disabled'}><div class="cardImg" style="--wash:${washes[i]}">${preset(i,p)}<span class="ribbon">${safe(good.name)}</span></div><div class="cardText"><div class="row"><b>${safe(catalog[i][0])}</b><strong>${available(p)?money(good.price):'暂不可买'}</strong></div><p>${seriesText[i]}</p></div></button></article>`
 }
-function like(i){let idx=favs.indexOf(i);idx<0?favs.unshift(i):favs.splice(idx,1);localStorage.setItem('jy-likes',JSON.stringify(favs));if(el('homegrid'))homeGrid();else showSaved();toast(idx<0?'已加入我的收藏':'已取消收藏')}
 function showSaved(){
- el('main').innerHTML='<section class="section"><div class="row"><h2>我的收藏</h2><button class="btn line" onclick="goShop(\'gallery\')">浏览更多</button></div><p class="muted">收藏和作品保存在这台设备的当前浏览器中。</p><div id="resume"></div><h3 class="subhead">我的设计 · '+stash.length+'</h3>'+(stash.length?'<div class="grid">'+stash.map((d,i)=>'<article class="box localOne"><div class="flex"><button class="thumb" onclick="openEdit(stash['+i+'])">'+itemThumb(d,'我的设计')+'</button><div class="grow"><b>'+safe(designTitle(d))+'</b><p class="small muted">'+safe(stock[d.pid].name)+'</p><div class="links"><button onclick="openEdit(stash['+i+'])">继续设计</button><button onclick="unsave('+i+')">移除</button></div></div></div></article>').join('')+'</div>':'<p class="muted">在设计页点“保存设计”，下次回来就能接着做。</p>')+'<h3 class="subhead">喜欢的图案 · '+favs.length+'</h3><div class="grid">'+(favs.length?favs.map(cardTile).join(''):'<p class="muted">点图案右上角的爱心，留下你的灵感。</p>')+'</div></section>';
+ el('main').innerHTML=`<section class="section"><div class="row"><h2>我的设计</h2><button class="btn line" onclick="startDIY(1)">${icon('add')}新建设计</button></div>
+ <p class="muted">草稿和已保存的作品保存在当前浏览器中。</p><div id="resume"></div>
+ <h3 class="subhead">已保存 · ${stash.length}</h3>
+ ${stash.length?`<div class="grid">${stash.map((d,i)=>`<article class="box localOne"><div class="flex"><button class="thumb" onclick="openEdit(stash[${i}])">${itemThumb(d,'设计预览')}</button><div class="grow"><b>${safe(designTitle(d))}</b><p class="small muted">${safe(stock[d.pid].name)}</p><div class="links"><button onclick="openEdit(stash[${i}])">继续设计</button><button onclick="unsave(${i})">移除</button></div></div></div></article>`).join('')}</div>`:`<div class="designEmpty"><h3>还没保存作品</h3><p>在设计页点「保存设计」，下次就可以从这里继续。</p><button class="btn" onclick="goShop('gallery')">浏览武汉好物</button></div>`}</section>`;
  draftTile()
 }
 async function unsave(i){await putStash(stash.filter((_,j)=>j!==i));showSaved()}
@@ -185,7 +207,7 @@ function showEditor(){
  '<div class="box"><p class="panelLabel">'+(mine?'用自己的照片':fixed?'上次的定稿':'武汉图鉴 / '+catalog[d.subject][0])+'</p><div class="row"><h1>'+safe(g.name)+'</h1><strong class="deal">'+money(g.price)+'</strong></div><p class="muted small">'+safe(g.sub)+'　·　'+(available(p)?'可订 '+g.stock+' 件':'暂时售罄')+'</p>'+
  (!fixed?'<h3 class="subhead">挑一件商品</h3><div class="choiceLine">'+stock.map(a=>'<button data-pid="'+a.id+'" onclick="setProduct('+a.id+')" class="opt '+(a.id===p?'on':'')+'">'+safe(a.name)+'<small>'+(available(a.id)?money(a.price):'暂停售卖')+'</small></button>').join('')+'</div><h3 class="subhead row">设计图案<button class="links" id="uploadAgain" onclick="chooseImage()">'+icon('up')+(mine?'换张图片':'上传图片')+'</button></h3><div class="segment"><button id="artMode" class="'+(!mine?'on':'')+'" onclick="useTemplates()">武汉图案</button><button id="photoMode" class="'+(mine?'on':'')+'" onclick="usePhoto()">我的照片</button></div><div class="designTools" id="editor">'+(mine?photoSettings():presets())+'</div>':'<div class="storeTip">这是已收到的定稿。可以调整数量，需换图请重新设计。</div>')+
  (p===2?'<div class="openerText"><b>取下开啤酒，放回当冰箱贴。</b><br>底部金属撬口不印刷，背面是磁吸垫。<button class="links" onclick="seeFull()">看正反结构 ↗</button></div>':'')+'<div class="qc" id="qc"></div><div class="rule"></div><div class="row"><b>数量</b>'+step(d.qty,'editQty(-1)','editQty(1)')+'</div>'+
- '<div class="buy">'+(!fixed?'<button class="btn line" id="saveBtn" onclick="bookmark()">'+icon('heart')+'保存设计</button>':'')+'<button class="btn hot" id="addBtn" onclick="addItem()"></button></div><p class="small muted" style="margin-top:12px">门店可见加袋的商品种类。照片和录音留在本机，下单时才发送定稿。</p></div></div>';
+ '<div class="buy">'+(!fixed?'<button class="btn line" id="saveBtn" onclick="bookmark()">'+icon('check')+'保存设计</button>':'')+'<button class="btn hot" id="addBtn" onclick="addItem()"></button></div><p class="small muted" style="margin-top:12px">门店可见加袋的商品种类。照片和录音留在本机，下单时才发送定稿。</p></div></div>';
  drawStage();bindDrop();editQty(0);schedule()
 }
 function presets(){
@@ -313,7 +335,7 @@ function describeDesign(d){
 }
 async function bookmark(){
  let d=structuredClone(edit);if(d.kind==='template')delete d.src;
- d.thumb=await renderJPEG(d,228);await putStash([d,...stash.filter(x=>x.id!==d.id)]);toast('已保存，可在“我的收藏”继续设计')
+ d.thumb=await renderJPEG(d,228);await putStash([d,...stash.filter(x=>x.id!==d.id)]);toast('已保存，可在“我的设计”继续设计')
 }
 async function addItem(){
  let btn=el('addBtn');if(!btn||btn.disabled)return;
@@ -424,10 +446,14 @@ function pickupBox(orders){
 let chatPending=false,unreadChat=false,chatSession=0;
 function badgeChat(){const p=el('aiHelp')?.querySelector('.ping');if(p)p.hidden=!unreadChat}
 const leadChat='<div class="hello"><b>想给谁挑一份武汉礼物？</b><p>告诉我预算和送礼对象，也可以问定制、订单和取货。</p></div>';
+let chatReadId=0,checkingChat=false;
+async function pollChat(){if(checkingChat)return;checkingChat=true;try{await readChat()}catch{}finally{checkingChat=false}}
 async function readChat(){
  if(document.hidden||(!el('chatLog')&&!localStorage.getItem('jy-contact')))return;
  const active=el('modal').open&&!!el('chatLog');
+ const rid=++chatReadId;
  const r=await api('thread',{since:active?0:Number(localStorage.getItem('jy-read'))||0});
+ if(rid!==chatReadId||chatPending)return;
  const last=r.messages.at(-1)?.id||0;
  if(el('modal').open&&el('chatLog')&&active){
    fillThread(r.messages,leadChat);
@@ -451,7 +477,7 @@ async function sendQuestion(body,sid){
  const old=JSON.parse(sessionStorage.getItem('jy-retry')||'null');
  const obj=old?.body===body?old:{body,request:token()};
  sessionStorage.setItem('jy-retry',JSON.stringify(obj));localStorage.setItem('jy-contact','yes');
- chatPending=true;const field=el('ask');field.value='';field.disabled=true;el('sendMsg').disabled=true;
+ chatReadId++;chatPending=true;const field=el('ask');field.value='';field.disabled=true;el('sendMsg').disabled=true;
  el('msgInfo').textContent=body==='转人工'?'正在联系门店…':'正在发送，请稍候…';
  const box=el('chatLog');box.insertAdjacentHTML('beforeend',chatRows([{role:'user',body,ts:Date.now()/1000}]));box._html='';box.scrollTop=box.scrollHeight;
  try{
@@ -461,7 +487,7 @@ async function sendQuestion(body,sid){
  }catch(e){field.value=body;sessionStorage.setItem('jy-draft',body);feedback('msgInfo',e.message+' · 可重发同一句，记录会自动去重。')}
  finally{chatPending=false;field.disabled=false;if(el('sendMsg'))el('sendMsg').disabled=false}
 }
-setInterval(()=>{if(!chatPending&&el('modal').open&&el('chatLog'))readChat().catch(()=>{})},3600);
+setInterval(()=>{if(!chatPending&&el('modal').open&&el('chatLog'))pollChat()},1350);
 setInterval(()=>{if(!chatPending&&!el('modal').open)readChat().catch(()=>{})},20000);
 addEventListener('online',()=>{if(!cfg)location.reload();else{captureFields();getShop().then(()=>{header();if(shopRoute==='cart'&&!sending)cartUI();refreshShowcase()}).catch(()=>{});readChat().catch(()=>{});if(shopRoute==='orders')myOrders().catch(()=>{})}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg)readChat().catch(()=>{})});

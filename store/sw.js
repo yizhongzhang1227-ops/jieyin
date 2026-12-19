@@ -1,5 +1,5 @@
 // Only the public customer shell and product artwork. Never cache orders, codes, chats or staff routes.
-const version='jieyin-public-20261219-07';
+const version='jieyin-public-20261219-09';
 const core=['/','/shop.js','/painter.js','/shared.js','/shop.css','/ui.css'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(version);
