@@ -1,29 +1,29 @@
 'use strict';
 let db=null,tab='orders',q='',statusFilter=-1,when='all',pageNo=1,updated='',current=null,stampNum=0,writing=false,busyRead=false;
-const titles={orders:'订单工作台',stock:'商品与库存',report:'经营概览',settings:'门店设置'},navNames=['接单管理','商品库存','经营概览','门店设置'];
+const titles={orders:'订单工作台',inbox:'顾客互动',stock:'商品与库存',report:'经营概览',settings:'门店设置'},navNames=['接单管理','顾客互动','商品库存','经营概览','门店设置'];
 const isToday=ts=>new Date(ts*1000).toDateString()===new Date().toDateString(),todayRows=()=>db.orders.filter(o=>isToday(o.created)),received=()=>db.orders.filter(o=>o.state===4&&isToday(o.updated));
 const net=rows=>rows.reduce((a,x)=>a+x.total-x.discount,0);
-function goTab(t){if(tab==='orders'&&t==='orders'){q='';statusFilter=-1;when='all';pageNo=1}tab=t;shut();paint()}
+function goTab(t){if(tab==='orders'&&t==='orders'){q='';statusFilter=-1;when='all';pageNo=1}tab=t;shut();window.scrollTo(0,0);paint()}
 function filterBy(x,day='all'){q='';when=day;statusFilter=x;pageNo=1;tab='orders';paint()}
 function navPaint(){
- el('nav').innerHTML='<div class="flex">'+logo()+'<span class="tag">商家端</span></div><div class="label">门店管理</div><nav>'+Object.keys(titles).map((t,i)=>'<button class="'+(tab===t?'on':'')+'" data-tab="'+t+'" onclick="goTab(\''+t+'\')">'+icon(['orders','box','chart','store'][i])+navNames[i]+(i===0?'<b>'+db.orders.filter(o=>!o.state).length+'</b>':'')+'</button>').join('')+'</nav><div class="dock"><a target="_blank" class="linkOut" href="http://127.0.0.1:'+(+location.port-1)+'/">'+icon('store')+'预览顾客端 ↗</a><div class="shopPlate"><b><span class="dot '+(db.shop.active?'':'off')+'"></span>'+(db.shop.active?'正在接单':'暂停接单')+'</b><p>'+safe(db.shop.place)+'<br>'+safe(db.shop.hours)+'</p></div></div>';
- el('bar').innerHTML='<h1>'+titles[tab]+'</h1><div class="actions"><span id="sync" class="sync">已同步 '+updated+'</span><button id="syncNow" class="btn line" onclick="refresh(true)">'+icon('refresh')+'刷新</button>'+(tab==='orders'?'<button class="btn" id="export" onclick="exportOrders()">'+icon('down')+'导出订单</button>':'')+'</div>'
+ el('nav').innerHTML='<div class="flex homeBrand" onclick="goTab(\'orders\')">'+logo()+'<span class="tag">商家端</span></div><div class="label">门店管理</div><nav>'+Object.keys(titles).map((t,i)=>'<button class="'+(tab===t?'on':'')+'" data-tab="'+t+'" onclick="goTab(\''+t+'\')">'+icon(['orders','talk','box','chart','store'][i])+navNames[i]+(i===0?'<b>'+db.orders.filter(o=>!o.state).length+'</b>':t==='inbox'&&waiting()?'<b>'+waiting()+'</b>':'')+'</button>').join('')+'</nav><div class="dock"><a target="_blank" class="linkOut" href="'+frontURL()+'">'+icon('store')+'预览顾客端 ↗</a><div class="shopPlate"><b><span class="dot '+(db.shop.active?'':'off')+'"></span>'+(db.shop.active?'正在接单':'暂停接单')+'</b><p>'+safe(db.shop.place)+'<br>'+safe(db.shop.hours)+'</p></div></div>';
+ el('bar').innerHTML='<h1>'+titles[tab]+'</h1><div class="actions"><span id="sync" class="sync">已同步 '+updated+'</span><button id="syncNow" class="btn line" onclick="refresh(true)">'+icon('refresh')+'刷新</button>'+(tab==='orders'?'<button class="btn" id="export" onclick="exportOrders()">'+icon('down')+'导出订单</button>':'')+urgent()+'</div>'
 }
 function paint(){
  if(!db)return;
  navPaint();
- if(tab==='orders')ordersUI();else if(tab==='stock')stockUI();else if(tab==='settings')settingsUI();else reportUI()
+ if(tab==='inbox')inboxUI();else if(tab==='orders')ordersUI();else if(tab==='stock')stockUI();else if(tab==='settings')settingsUI();else reportUI()
 }
 async function refresh(force=false){
  if(busyRead||(!force&&writing))return;
  busyRead=true;try{
   const next=await api('dashboard'),before=db?.orders.filter(o=>!o.state).length;
-  let sig=JSON.stringify([next.orders,next.shop,next.products]);let changed=sig!==stampNum;
+  let sig=JSON.stringify([next.orders,next.shop,next.products,next.threads]);let changed=sig!==stampNum;
   db=next;stampNum=sig;updated=new Date().toLocaleTimeString('zh-CN',{hour12:false});
   if(before!==undefined&&db.orders.filter(o=>!o.state).length>before)toast('收到新订单，请及时查看');
   if(force||changed){
    if(tab==='orders'&&el('filters')&&!force){navPaint();el('kpis').innerHTML=kpis();renderRows()}
-   else if(tab!=='settings'||force)paint()
+   else if(tab!=='settings'||force)paint();else navPaint()
   }
   if(el('sync')){el('sync').className='sync';el('sync').textContent='已同步 '+updated}
  }catch(e){if(el('sync')){el('sync').textContent='连接异常 · 自动重试';el('sync').className='sync off'}else el('board').innerHTML=empty('暂未连接门店',safe(e.message),'<button class="btn" onclick="refresh(true)">重试</button>')}finally{busyRead=false}
@@ -54,14 +54,14 @@ function renderRows(){
  const qty=o.items.reduce((n,t)=>n+t.qty,0),late=o.eta<db.now&&o.state<3,id=o.id;
  return '<tr class="orderRow" onclick="openTicket(\''+id+'\')"><td><b>'+id+'</b><span class="muted">'+dateFmt(o.created)+'</span></td><td>'+pill(o.state)+'</td><td class="buyer">'+safe(o.buyer)+'</td><td><div class="name">'+safe(o.items[0].title)+'</div><span class="muted">'+safe(o.items[0].name)+(o.items.length>1?' 等':'')+' · '+qty+' 件</span></td><td class="amount">'+money(o.total-o.discount)+'<span class="muted">'+(o.state===4?'已收款':o.state===5?'已作废':'到店付')+'</span></td><td><span class="muted '+(late?'late':'')+'">'+(o.state<3?(late?'已超时 ':'')+dateFmt(o.eta):o.state===3?'可核销':dateFmt(o.updated))+'</span></td><td><div class="detailButtons"><button class="btn sm '+(o.state===0?'':'line')+'">'+['查看并接单','安排制作','确认备好','取货核销','查看','查看'][o.state]+'</button></div></td></tr>'
  }).join('');
- el('list').innerHTML=rows.length?'<div class="scroller"><table class="orderList"><thead><tr><th>订单 / 下单时间</th><th>状态</th><th>取货人</th><th>定制内容</th><th>金额</th><th>预计可取 / 进度</th><th>操作</th></tr></thead><tbody>'+lines+'</tbody></table></div><div class="footrow row"><span>每页 12 笔 · 新订单优先</span><div class="flex"><button '+(pageNo<=1?'disabled':'')+' class="round" onclick="pageNo--;renderRows()">'+icon('back')+'</button>'+pageNo+' / '+max+'<button '+(pageNo>=max?'disabled':'')+' class="round" onclick="pageNo++;renderRows()">'+icon('arrow')+'</button></div></div>':empty(db.orders.length?'当前筛选下暂无订单':'准备接第一单',''+(db.orders.length?'试试切换状态，或清空搜索条件。':'顾客提交的图案与订单会自动显示在这里。'),db.orders.length?'<button class="btn line sm" onclick="filterBy(-1)">清空筛选</button>':'<a class="btn" target="_blank" href="http://127.0.0.1:'+(+location.port-1)+'/">预览顾客端 '+icon('arrow')+'</a>')
+ el('list').innerHTML=rows.length?'<div class="scroller"><table class="orderList"><thead><tr><th>订单 / 下单时间</th><th>状态</th><th>取货人</th><th>定制内容</th><th>金额</th><th>预计可取 / 进度</th><th>操作</th></tr></thead><tbody>'+lines+'</tbody></table></div><div class="footrow row"><span>每页 12 笔 · 新订单优先</span><div class="flex"><button '+(pageNo<=1?'disabled':'')+' class="round" onclick="pageNo--;renderRows()">'+icon('back')+'</button>'+pageNo+' / '+max+'<button '+(pageNo>=max?'disabled':'')+' class="round" onclick="pageNo++;renderRows()">'+icon('arrow')+'</button></div></div>':empty(db.orders.length?'当前筛选下暂无订单':'准备接第一单',''+(db.orders.length?'试试切换状态，或清空搜索条件。':'顾客提交的图案与订单会自动显示在这里。'),db.orders.length?'<button class="btn line sm" onclick="filterBy(-1)">清空筛选</button>':'<a class="btn" target="_blank" href="'+frontURL()+'">预览顾客端 '+icon('arrow')+'</a>')
 }
 async function openTicket(id){current=await api('one',{id});ticket()}
 function ticket(){
  let o=current,s=o.state;
  let cmd=['确认接单','开始制作','标记待取货','确认收款并核销'][s];
  let content=s===0?'<label>预计制作分钟数<input type="number" min="1" max="10080" value="'+db.shop.eta+'" id="minutes"></label>':s===1?'<p>请先检查每件商品的定稿、清晰度与备注，核对后安排制作。</p>':s===2?'<p>确认已做完 '+o.items.reduce((n,t)=>n+t.qty,0)+' 件商品。标记后顾客的订单页会显示可取货。</p>':s===3?'<label>顾客出示的六位取货码<input id="code" placeholder="输入 6 位数字" maxlength="6" autocomplete="off" inputmode="numeric"></label><label class="checkline"><input id="paid" type="checkbox">已在线下收取 '+money(o.total-o.discount)+'，确认交付全部商品</label>':'';
- showDialog('订单 '+o.id,'<div class="row">'+pill(s)+'<span class="muted">'+dateFmt(o.created,true)+'</span></div><div class="identity"><h3>'+safe(o.buyer)+'</h3><p class="muted">自提 · '+safe(o.pickup.place)+'</p>'+(o.note?'<div class="info"><b>顾客留言</b><br>'+safe(o.note)+'</div>':'')+'</div>'+lines(o)+'<p class="small muted" style="margin-top:8px">PDF 按净尺寸输出，不含额外出血。印前请核对清晰度与双面方向。</p>'+costs(o)+
+ showDialog('订单 '+o.id,'<div class="row">'+pill(s)+'<span class="muted">'+dateFmt(o.created,true)+'</span></div><div class="identity"><h3>'+safe(o.buyer)+'</h3><p class="muted">自提 · '+safe(o.pickup.place)+'</p>'+(o.note?'<div class="info"><b>顾客留言</b><br>'+safe(o.note)+'</div>':'')+'</div><button class="btn line sm threadBtn" onclick="staffChat(current.peer)">'+icon('talk')+' 查看顾客互动</button>'+lines(o)+'<p class="small muted" style="margin-top:8px">PDF 按净尺寸输出，不含额外出血。印前请核对清晰度与双面方向。</p>'+costs(o)+
  (s<4?'<div class="operation"><h3>'+cmd+'</h3>'+content+'<div id="actErr" class="error"></div><div class="actions"><button class="btn line" id="cancelBtn" onclick="showVoid()">'+(s===0?'拒绝订单':'取消并回补库存')+'</button><button class="btn" id="next" onclick="advance('+(s+1)+')">'+cmd+'</button></div><div id="void" hidden><label>取消原因，顾客可见<input id="why" maxlength="100" placeholder="例如　请换清晰原图后重新下单"></label><div class="actions"><button class="btn line" onclick="el(\'void\').hidden=true">返回</button><button class="btn danger" onclick="advance(5)">确认取消</button></div></div></div>':'')+
  '<div class="notes"><div class="row"><h3 class="subhead">店内备注 · 顾客不可见</h3><button class="links" onclick="saveMemo()">保存备注</button></div><textarea id="memo" maxlength="240" rows="2">'+safe(o.internal)+'</textarea></div>'+trail(o),'sheet')
 }
@@ -128,3 +128,35 @@ async function printPDF(item,pid){
 }
 refresh(true);
 setInterval(()=>{if(!document.hidden)refresh()},3500)
+
+function frontURL(){return location.pathname.startsWith('/desk')?'/':'http://127.0.0.1:'+(+location.port-1)+'/'}
+function waiting(){return db.threads.filter(t=>t.waiting).length}
+function urgent(){return `<button class="btn hot" id="toInbox" onclick="goTab('inbox')">${icon('talk')}${waiting()?'待回复 '+waiting():'客服消息'}</button>`}
+function buyerOf(peer){return db.orders.find(o=>o.peer===peer)?.buyer||'访客 '+peer.slice(-5).toUpperCase()}
+let onlyWaiting=false;
+function inboxUI(){
+ const list=db.threads.filter(t=>!onlyWaiting||t.waiting);
+ el('board').innerHTML=`<section class="boardBox"><div class="boxTop row wrap"><div><h2>顾客互动</h2><p class="muted">查看咨询、加袋品类和关联订单，接手需要人工回复的对话。</p></div><button class="btn line sm" id="onlyWait" onclick="onlyWaiting=!onlyWaiting;inboxUI()">${onlyWaiting?'查看全部':'待人工回复 · '+waiting()}</button></div>
+ ${list.map(t=>`<button class="contact" onclick="staffChat('${t.peer}')"><span class="avatar">${icon('talk')}</span><span class="preview"><strong>${safe(buyerOf(t.peer))}</strong><small>${speaker[t.role]} · ${safe(t.body)}</small></span><span class="when">${t.waiting?'<b>待回复</b>':''}${dateFmt(t.ts)}</span></button>`).join('')||empty('没有待处理的消息','顾客加袋、咨询或下单后，记录会出现在这里。')}</section>`
+}
+let activePeer='',replying=false;
+async function getHistory(peer){
+ const r=await api('thread',{peer});
+ if(activePeer!==peer||!el('modal').open||!el('chatLog'))return;
+ fillThread(r.messages,r.messages.length?'':'<p class="muted">该顾客尚未发起咨询。</p>');
+ if(!replying)el('msgInfo').textContent=r.waiting?'顾客在等人工回复。':'';
+}
+async function staffChat(peer){
+ activePeer=peer;const orders=db.orders.filter(o=>o.peer===peer);
+ showDialog(icon('talk')+' '+safe(buyerOf(peer)),`<div class="linked">${orders.map(o=>`<button class="chip" onclick="openTicket('${o.id}')">${o.id} · ${codes[o.state]}</button>`).join('')||'尚未下单'}</div><div id="chatLog" aria-live="polite"></div>${composer('回复顾客…')}`,'chatDialog');
+ const input=el('ask'),k='jy-reply-'+peer;
+ input.value=sessionStorage.getItem(k)||'';input.oninput=()=>sessionStorage.setItem(k,input.value);
+ el('compose').onsubmit=async e=>{
+   e.preventDefault();const body=input.value.trim();if(!body||replying)return;
+   replying=true;const submit=el('sendMsg');submit.disabled=input.disabled=true;
+   try{await api('reply',{peer,body,request:token()});input.value='';sessionStorage.removeItem(k);await getHistory(peer);await refresh(true);feedback('msgInfo','已回复')}
+   catch(e){feedback('msgInfo',e.message)}finally{replying=false;submit.disabled=input.disabled=false}
+ };
+ await getHistory(peer)
+}
+setInterval(()=>{if(!document.hidden&&el('chatLog')&&el('modal').open&&!replying)getHistory(activePeer).catch(()=>{})},3500);
