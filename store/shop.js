@@ -40,7 +40,7 @@ function header(){
  const count=cart.reduce((a,v)=>a+v.qty,0);
  el('head').innerHTML=`<div class="page row"><button class="brand" onclick="goShop('home')">${logo()}<span class="brandSub">武汉定制小店</span></button>
  <nav class="flex" aria-label="小店菜单">${nav.map(([r,i,t])=>`<button ${r==='cart'?'id="bagButton"':''} ${(shopRoute===r||(shopRoute==='gallery'&&r==='home'))?'class="on" aria-current="page"':''} onclick="${r==='diy'?'startDIY()':"goShop('"+r+"')"}">${icon(i)}${t}${r==='cart'&&count?'<small class="bagN">'+count+'</small>':''}</button>`).join('')}</nav>
- <div class="hActions"><button id="aiHelp" class="btn" onclick="chatOpen()">${icon('talk')}AI 客服<span class="ping" hidden></span></button></div></div>`;
+ <div class="hActions"><jy-appearance></jy-appearance><button id="aiHelp" class="btn" onclick="chatOpen()">${icon('talk')}AI 客服<span class="ping" hidden></span></button></div></div>`;
  badgeChat();
 
 }
@@ -320,7 +320,7 @@ async function renderPreview(){
  if(dpi<150)check.classList.add('warn')
  }else check.textContent=d.kind==='fixed'?'复用上次确认的定稿，价格和库存以本次结算为准。':'可拖入图片直接替换图案。请让重要内容远离裁切边缘。'
 }
-async function seeFull(){if(edit.pid===2){const img=await renderJPEG(edit,740);showDialog('磁吸开瓶器',steelPics(img));return}let d=el('light');d.innerHTML='<button class="round" onclick="el(\'light\').close()">'+icon('close')+'</button><img src="'+el('proof').toDataURL()+'" alt="放大预览">';d.showModal()}
+async function seeFull(){if(edit.pid===2){const img=await renderJPEG(edit,740);showDialog('磁吸开瓶器',steelPics(img));return}let d=el('light');d.innerHTML='<jy-appearance></jy-appearance><button class="round" onclick="el(\'light\').close()">'+icon('close')+'</button><img src="'+el('proof').toDataURL()+'" alt="放大预览">';d.showModal()}
 async function renderJPEG(d,width,back=false){
  if(d.kind==='fixed'&&!width)return back?d.back:d.front;
  let [mm,hh]=sizes[d.pid],cv=canvasWH(width||mm*300/25.4,width?width*hh/mm:hh*300/25.4);

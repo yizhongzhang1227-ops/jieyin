@@ -32,3 +32,74 @@ dialog{border:0;border-radius:17px;box-shadow:var(--shadow);width:min(94vw,600px
 .bubble{display:flex;align-items:flex-start;flex-flow:column;gap:4px;margin-top:14px}.bubble small{color:#59685e}.bubble>div{font-size:16px;line-height:1.65;padding:10px 14px;max-width:88%;border-radius:3px 16px 16px;background:white;border:1px solid #e3e8df;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.mine{align-items:flex-end}.mine>div{border-radius:16px 3px 16px 16px;background:#164c3e;color:white;border:0}.m-guide>div,.m-manual>div{background:#fff1d5;color:#7d471d}.m-activity>div,.m-order>div{background:transparent;border:0;color:#466055;padding:0;font-size:14px}
 #compose{display:flex;gap:8px}#compose input{font-size:16px;flex:1}#msgInfo{min-height:18px;font-size:13px;color:#a8452c}
 @media(max-width:480px){.chatDialog .dpad{height:min(76dvh,610px);padding:0 13px 10px}#chatLog{margin:0 -13px}.chatDialog .dhead{padding:10px 14px}}
+
+/* Shared appearance. Only screen controls use these colors. */
+jy-appearance {
+  position:relative; display:inline-flex; flex:none; align-items:center; justify-content:center;
+  gap:6px; padding:0 12px; min-height:39px; border-radius:30px; white-space:nowrap;
+  border:1px solid color-mix(in srgb,currentColor 30%,transparent); font:600 14px/1.3 system-ui,sans-serif;
+}
+jy-appearance::before {content:'';width:13px;height:13px;border-radius:50%;border:1.5px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+jy-appearance::after {content:'';height:5px;width:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
+jy-appearance:focus-within {outline:3px solid #d78224;outline-offset:2px}
+jy-appearance:hover {background:color-mix(in srgb,currentColor 9%,transparent)}
+jy-appearance select[aria-label] {position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;cursor:pointer;opacity:0;font-size:16px}
+jy-appearance option {background:Canvas;color:CanvasText}
+@media(max-width:780px){
+  jy-appearance {font-size:13px;gap:5px;padding:0 9px;min-height:36px}
+}
+@media(max-width:370px),(min-width:611px) and (max-width:720px){
+  jy-appearance::before {display:none}
+}
+dialog jy-appearance {margin-left:auto}
+dialog :is(.dialogHead,.dhead) h2 {min-width:0;overflow-wrap:anywhere}
+@media(max-width:500px){
+  dialog jy-appearance::before {display:none}
+  dialog :is(.dialogHead,.dhead) h2 {font-size:16px}
+}
+@media print {jy-appearance {display:none}}
+@media screen {
+  html[data-jy-theme="light"] {
+    color-scheme:light; --jy-base:#fff; --jy-card:#fff; --jy-sub:#f1f2f4; --jy-text:#18191c; --jy-hint:#4f555e;
+    --jy-rule:#cdd0d5; --jy-accent:#18191c; --jy-on:#fff; --jy-warn:#a63721; --jy-good:#165c42;
+  }
+  html[data-jy-theme="dark"] {
+    color-scheme:dark; --jy-base:#0b0c0e; --jy-card:#181a1f; --jy-sub:#25282d; --jy-text:#f5f6f8; --jy-hint:#bac0ca;
+    --jy-rule:#444951; --jy-accent:#f1f3f5; --jy-on:#101115; --jy-warn:#ffac94; --jy-good:#96e3c2;
+  }
+  html[data-jy-theme] body {
+    --ink:var(--jy-text); --cream:var(--jy-base); --muted:var(--jy-hint); --forest:var(--jy-accent);
+    --line:var(--jy-rule); --light:var(--jy-sub); --hot:var(--jy-warn); --txt:var(--jy-text);
+    --red:var(--jy-warn); --pale:var(--jy-sub); --border:var(--jy-rule); --green:var(--jy-accent);
+    background:var(--jy-base);color:var(--jy-text);
+  }
+  html[data-jy-theme] :is(input,select,textarea,dialog:not(#light)) {
+    background:var(--jy-card); color:var(--jy-text); border-color:var(--jy-rule);
+  }
+  html[data-jy-theme] :is(input,textarea)::placeholder {color:var(--jy-hint)}
+  html[data-jy-theme] :is(button,a) {transition-property:transform}
+  html[data-jy-theme] :focus-visible {outline:3px solid var(--jy-good);outline-offset:2px}
+}
+/* End of shared appearance */
+
+#light jy-appearance {position:fixed;left:4vw;top:5vh;z-index:5;background:var(--cream);color:var(--ink)}
+.login {margin:12vh auto;padding:32px;max-width:26em;font:17px/1.8 system-ui}
+.login h1 {margin:18px 0}
+.login a {text-decoration:underline}
+.login .btn {text-decoration:none;margin:12px 0;border-radius:30px}
+@media screen {
+  html[data-jy-theme] :is(.btn, .btn:hover:not(:disabled), .chip.on, #aiHelp, #seePatterns:hover, #openManager, #toInbox, .mine>div, .chatDialog .dhead, .managerDialog .dhead, .localOne .links button:first-child, #formats button[aria-pressed=true], #pick .chip.on) {
+    color:var(--jy-on);background:var(--jy-accent);
+  }
+  html[data-jy-theme] :is(.btn.line, .btn.line:hover:not(:disabled), .round, .chatDialog .dhead .round, .managerDialog .round, .dhead, .bubble:not(.mine)>div, .metalDetail, #seePatterns) {
+    color:var(--jy-text);background:var(--jy-card);border-color:var(--jy-rule);
+  }
+  html[data-jy-theme] :is(.btn.danger, .chip:not(.on), .tag, .bigI, .hello, #chatLog, .bubble.m-guide>div, .bubble.m-manual>div) {
+    background:var(--jy-sub);color:var(--jy-text);
+  }
+  html[data-jy-theme] :is(.privacy,.linked,.bubble small) {color:var(--jy-hint)}
+  html[data-jy-theme] :is(.quick button,.linked button) {color:var(--jy-text)}
+  html[data-jy-theme] :is(.btn.danger,.error,#msgInfo) {color:var(--jy-warn)}
+  html[data-jy-theme] .logo rect {fill:#be422b}
+  html[data-jy-theme] :is(.btn, .round, .chip):hover:not(:disabled) {box-shadow:0 0 0 2px var(--jy-good)}
+}

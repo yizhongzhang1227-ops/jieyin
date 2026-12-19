@@ -51,7 +51,7 @@ export async function retail(req,env){
  const allowed=!!env.SHOP_OWNER&&!!h.get('oai-authenticated-user-id')&&h.get('oai-authenticated-user-email')?.trim().toLowerCase()===env.SHOP_OWNER;
  if(staff&&!allowed){
   if(path.startsWith('/api/'))return json({error:'请用店主账号登录'},403);
-  return html('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>街印 · 商家登录</title><main style="margin:12vh auto;padding:32px;max-width:26em;color:#174b3e;font:17px/1.8 system-ui"><h1>街印 · 商家端</h1><p>仅店主账号可查看订单、定稿和咨询记录。</p><a style="display:inline-block;background:#174b3e;color:white;border-radius:32px;padding:10px 22px;text-decoration:none" target="_top" href="/signin-with-chatgpt?return_to=%2Fdesk">用店主 ChatGPT 账号登录</a><p><a href="/">前往顾客端</a></p></main></html>',403)
+  return html('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>街印 · 商家登录</title><link rel="stylesheet" href="/ui.css"><body data-mode="login"><main class="login"><jy-appearance></jy-appearance><h1>街印 · 商家端</h1><p>仅店主账号可查看订单、定稿和咨询记录。</p><a class="btn" target="_top" href="/signin-with-chatgpt?return_to=%2Fdesk">用店主 ChatGPT 账号登录</a><p><a href="/">前往顾客端</a></p></main><script src="/shared.js"></script></body></html>',403)
  }
  if(req.method==='GET'&&(path==='/'||path==='/shop.html'||path==='/desk'||path==='/desk/'))return html(staff?deskHTML:shopHTML);
  if(!path.startsWith('/api/'))return null;

@@ -140,3 +140,43 @@ aside{background:linear-gradient(160deg,#153f33,#0f322b);padding-top:30px}aside 
 .chatDialog #compose textarea{flex:1;min-height:66px;max-height:156px;resize:vertical;line-height:1.45}
 .chatDialog #compose .btn{height:46px}
 @media(max-height:610px){.chatDialog .dpad{gap:4px}.chatDialog #compose textarea{max-height:72px}.chatDialog .linked{padding:4px 0}}
+
+#nav jy-appearance {margin:0 9px;align-self:flex-start}
+@media(min-width:891px){
+  #nav {overflow:auto}
+  #nav .logo {margin-bottom:10px}
+  #nav .label {margin-top:12px}
+}
+@media(min-width:716px) and (max-width:890px) {
+  #nav jy-appearance {margin:0;align-self:center}
+  #nav nav button {padding-inline:6px}
+}
+@media(max-width:715px){
+  #nav jy-appearance {position:absolute;right:182px;top:11px;margin:0}
+  #bar .remoteDesk {color:var(--forest)}
+}
+@media(max-width:448px){
+  #nav .homeBrand .tag {display:none}
+}
+@media(max-width:390px){
+  #nav jy-appearance {right:161px;padding-inline:7px}
+  #bar {padding-inline:8px}
+  #bar .actions {gap:4px}
+  #bar #openManager {right:94px}
+  #bar .btn:not(#openManager) {padding-inline:5px}
+}
+@media screen {
+  html[data-jy-theme] :is(#nav,#bar,#liveStrip,.kpi,.boardBox,.managerDialog,#managerAnswer,.quickTasks button,.quickPrompts button) {
+    background:var(--jy-card);color:var(--jy-text);border-color:var(--jy-rule);
+  }
+  html[data-jy-theme] :is(#nav .logo small,#nav .linkOut,#nav nav button,.stripTitle,.liveEvent p,.remoteDesk) {color:var(--jy-text)!important}
+  html[data-jy-theme] :is(#nav .label,.shopPlate p,.kpi .ico,.kpi .label,.counts,.tabs button,.footrow,.when,.stripLine time,.liveEvent time,.inboxEmpty,.liveEvent span,.briefLead span,.modelNote) {color:var(--jy-hint)}
+  html[data-jy-theme] :is(.shopPlate,.tabs span,th,tbody tr.orderRow:hover,.operation,.progress,.avatar,.sourceNote,.stripLink,.aiLink,.liveEvent:hover,.contact:hover,.liveEvent:first-child,#suggestion,#managerStats button,#managerStats button:hover,#nav nav button:hover:not(.on)) {
+    background:var(--jy-sub);color:var(--jy-text);
+  }
+  html[data-jy-theme] :is(.tabs .on,.sourceNote a,.role-user,.role-manual,.streamLabel[data-connected=yes]) {color:var(--jy-good)}
+  html[data-jy-theme] :is(.when b,.streamLabel:not([data-connected=yes]),.role-ai,.late) {color:var(--jy-warn)!important}
+  html[data-jy-theme] #bar :is(#openManager,#toInbox) {background:var(--jy-accent);color:var(--jy-on)}
+  html[data-jy-theme] :is(#nav nav button.on,.kpi.focus,.kpi.focus:hover:not(:disabled)) {background:var(--jy-accent);color:var(--jy-on)!important}
+  html[data-jy-theme] #board .kpi.focus :is(strong,.label,.ico,p) {color:var(--jy-on)}
+}

@@ -1,8 +1,52 @@
+// Shared by the store, staff sign-in and the standalone design studio.
+(() => {
+  const key = 'jieyin.appearance.v1';
+  const names = {system:'跟随系统', light:'浅色（白）', dark:'深色（黑）', native:'原生风格'};
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const root = document.documentElement;
+  let mode = 'native';
+  function sync(el) {
+    el.querySelector('select').value = mode;
+    el.title = '外观 · ' + names[mode];
+  }
+  function apply(value) {
+    mode = Object.hasOwn(names, value) ? value : 'native';
+    if (mode === 'native') delete root.dataset.jyTheme;
+    else root.dataset.jyTheme = mode === 'system' ? (system.matches ? 'dark' : 'light') : mode;
+    document.querySelectorAll('jy-appearance:defined').forEach(sync);
+  }
+  try { apply(localStorage.getItem(key)); } catch { apply('native'); }
+  const update = () => { if (mode === 'system') apply(mode); };
+  if (system.addEventListener) system.addEventListener('change', update);
+  else system.addListener(update);
+  addEventListener('storage', event => {
+    if (event.key === key || event.key === null) apply(event.newValue);
+  });
+  customElements.define('jy-appearance', class extends HTMLElement {
+    connectedCallback() {
+      if (!this.firstChild) {
+        this.innerHTML = '<span aria-hidden="true">外观</span><select aria-label="外观">' +
+          Object.entries(names).map(([value,name]) => '<option value="'+value+'">'+name+'</option>').join('') +
+          '</select>';
+        this.querySelector('select').onchange = event => {
+          apply(event.target.value);
+          try { localStorage.setItem(key, mode); } catch { /* Current page only. */ }
+        };
+      }
+      sync(this);
+    }
+  });
+})();
+// End of shared appearance
 const el=id=>document.getElementById(id),safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const codes=['待接单','已接单','制作中','待取货','已完成','已取消'];
 const sizes=[[148,100],[240,280],[60,60]],isDesk=document.body.dataset.mode==='desk',money=n=>'¥'+(n%100===0?n/100:(n/100).toFixed(2)),dateFmt=(ts,full=false)=>new Date(ts*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',...full?{year:'numeric'}:{},hour:'2-digit',minute:'2-digit',hour12:false}).replaceAll('/','.');
 function token(){return Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('')}
-let visitor=localStorage.getItem('jy-guest');if(!visitor){visitor=token();localStorage.setItem('jy-guest',visitor)}
+let visitor;
+if (document.body.dataset.mode !== 'login') {
+  visitor=localStorage.getItem('jy-guest');
+  if(!visitor){visitor=token();localStorage.setItem('jy-guest',visitor)}
+}
 const paths={
 heart:'M20 4C17 1 13 3 12 6C11 3 7 1 4 4C0 8 3 13 12 21C21 13 24 8 20 4Z',
 bag:'M5 7H19L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9',add:'M5 12H19M12 5V19',minus:'M5 12H19',arrow:'M4 12H20M13 5L20 12L13 19',close:'M5 5L19 19M5 19L19 5',back:'M20 12H4M11 5L4 12L11 19',up:'M4 15V20H20V15M12 16V3M6 9L12 3L18 9',down:'M4 16V21H20V16M12 3V16M6 10L12 16L18 10',search:'M17 17L22 22M19 11A8 8 0 1 1 3 11A8 8 0 0 1 19 11',refresh:'M20 9A8 8 0 1 0 20 15M20 3V9H14',check:'M4 12L10 18L20 6',user:'M17 8A5 5 0 1 1 7 8A5 5 0 0 1 17 8M3 21C4 13 20 13 21 21',pin:'M12 22C3 13 2 6 8 3A8 8 0 0 1 20 10Q19 15 12 22M15 10A3 3 0 1 0 9 10A3 3 0 0 0 15 10',orders:'M5 3H19V22L16 20L12 22L8 20L5 22ZM9 8H15M9 12H15M9 16H12',box:'M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22M7 5L16 10',store:'M4 11V21H20V11M3 9L5 3H19L21 9C21 13 16 13 15 10C14 13 10 13 9 10C8 13 3 13 3 9ZM9 21V15H15V21',chart:'M3 3V21H22M8 17V11M13 17V6M18 17V9',image:'M3 4H21V20H3ZM3 16L8 11L12 15L16 10L21 15M9 8H9.1',wand:'M3 19L14 8L17 11L6 22ZM11 11L14 14M5 4V10M2 7H8M19 2V8M16 5H22M19 15V21M16 18H22',bell:'M4 17H20C17 14 20 4 12 4C4 4 7 14 4 17M11 21H13M12 4V2',cart:'M2 3H5L8 16H19L22 7H6M9 21H10M17 21H18',rotate:'M20 11A8 8 0 1 1 13 4L19 6M19 1V6H14',trash:'M3 6H21M6 6L7 21H17L18 6M10 10V17M14 10V17M9 6V3H15V6',clock:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 14',move:'M12 2V22M2 12H22M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15'}
@@ -19,7 +63,7 @@ function toast(msg){clearTimeout(noticeTimer);let t=el('toast');if(!t){t=documen
  const top=document.querySelector('dialog[open]')||document.body;
  if(t.parentElement!==top)top.append(t);t.hidden=false;t.textContent=msg;noticeTimer=setTimeout(()=>t.hidden=true,3500)}
 window.addEventListener('unhandledrejection',e=>{console.error(e.reason);toast(e.reason.message||'操作失败')});
-function showDialog(title,body,cls=''){let d=el('modal');d.className=cls;d.innerHTML='<div class="dhead row"><h2>'+title+'</h2><button class="round" aria-label="关闭" onclick="shut()">'+icon('close')+'</button></div><div class="dpad">'+body+'</div>';if(!d.open)d.showModal();d.scrollTop=0}
+function showDialog(title,body,cls=''){let d=el('modal');d.className=cls;d.innerHTML='<div class="dhead row"><h2>'+title+'</h2><jy-appearance></jy-appearance><button class="round" aria-label="关闭" onclick="shut()">'+icon('close')+'</button></div><div class="dpad">'+body+'</div>';if(!d.open)d.showModal();d.scrollTop=0}
 function shut(){el('modal').close()}
 function pill(status){return '<span class="pill status'+status+'">'+codes[status]+'</span>'}
 function empty(head,desc,action=''){return '<div class="empty"><div class="bigI">'+icon('bag')+'</div><h3>'+head+'</h3><p>'+desc+'</p>'+action+'</div>'}
@@ -28,7 +72,7 @@ async function asURL(blob){return new Promise((resolve,reject)=>{let f=new FileR
 async function artURL(item,side='front'){return asURL(await api('art',{item,side}))}
 async function enlarge(item,side='front'){
  const src=await artURL(item,side);let light=el('light');
- light.innerHTML='<button aria-label="关闭大图" class="round" onclick="el(\'light\').close()">'+icon('close')+'</button><img alt="下单定稿" src="'+src+'">';
+ light.innerHTML='<jy-appearance></jy-appearance><button aria-label="关闭大图" class="round" onclick="el(\'light\').close()">'+icon('close')+'</button><img alt="下单定稿" src="'+src+'">';
  light.showModal()
 }
 async function jpgDownload(item,side='front'){const b=await api('art',{item,side}); save('街印-'+item+'-'+(side==='front'?'正面':'背面')+'.jpg',b)}
@@ -46,7 +90,7 @@ function steelPics(front){
 }
 async function seeHardware(id){
  let h=el('light'),photo=await artURL(id);
- h.innerHTML='<button class="round" aria-label="关闭" onclick="el(\'light\').close()">'+icon('close')+'</button><div class="metalDetail">'+steelPics(photo)+'</div>';h.showModal()
+ h.innerHTML='<jy-appearance></jy-appearance><button class="round" aria-label="关闭" onclick="el(\'light\').close()">'+icon('close')+'</button><div class="metalDetail">'+steelPics(photo)+'</div>';h.showModal()
 }
 function itemThumb(it,alt){let tag='<img alt="'+alt+'" src="'+it.thumb+'">';return it.pid===2?bottle(tag):tag}
 

@@ -213,13 +213,35 @@ aside{padding:17px;border-radius:10px}
 .lookCloser.corner .cotton{width:615%;transform:translate(var(--inspect,-79.2%),-69%)}
 .bagDetail{gap:6%;padding-bottom:22px}
 @media(max-width:620px){.bagDetail{gap:5%}.bagDetail>.cotton{width:62%;max-width:30vh}.bagDetail .fiberDetails{min-width:0;width:32%;gap:13px}.lookCloser{border-width:2px}.materialPart b{font-size:10px;letter-spacing:0;line-height:1.2}.materialPart span.captionMat{display:none}}
+header .tools {flex-wrap:nowrap}
+@media(max-width:990px){
+  header .ok,header .subbrand {display:none}
+  header,header .tools {gap:7px}
+}
+@media(max-width:596px){
+  header {display:grid;grid-template-columns:1fr auto;gap:5px;height:auto;padding:9px 0}
+  header .tools {grid-area:1/2}
+  header nav {grid-column:1/-1;justify-content:space-between}
+  header nav button:nth-child(3),header nav button:last-child {display:block}
+}
+@media screen {
+  html[data-jy-theme] :is(header .seal,.cta,.accent,#soundbar .accent,#menuBtn,#filters button[aria-pressed=true],.tabsfont button[aria-pressed=true]) {background:var(--jy-accent);color:var(--jy-on)}
+  html[data-jy-theme] header .seal svg {stroke:var(--jy-on)}
+  html[data-jy-theme] :is(.soft,aside,.product,.presskit,#catalog button,#soundbar,#persona,.offer,#letterButton,.typeCard,.seg button[aria-selected=true]) {background:var(--jy-card);color:var(--jy-text);border-color:var(--jy-rule)}
+  html[data-jy-theme] :is(.chips button,.choice[aria-pressed=true],.tint[aria-pressed=true],.soundBtn,.seg,.src,#track,#catalog button[aria-pressed=true],.play,#clientbar,#clientbar .advice #pickTip,#filters button:not([aria-pressed=true]),.offer .ob span,.product b .badge,.fcRow em,.tabsfont button:not([aria-pressed=true])) {background:var(--jy-sub);color:var(--jy-text)}
+  html[data-jy-theme] :is(.subbrand,.seg button,.sizes label small,.ctrl .row small,#catalog small,#clientbar label span,#clientbar .advice p,#uses>p,.offer .ob>div:last-child,#letterButton small,.typeName i,.typeCard small,#letterDialog p,.cardSwitch .row>span) {color:var(--jy-hint)}
+  html[data-jy-theme] :is(.choice[aria-pressed=true],.tint[aria-pressed=true],#catalog button[aria-pressed=true],.seg button[aria-selected=true]) {box-shadow:inset 0 0 0 2px var(--jy-text)}
+  html[data-jy-theme] :is(.audioTag,#catalog .pick[aria-pressed=true] small,.offer .ob p) {color:var(--jy-good)}
+  html[data-jy-theme] :is(.stageTop button,.duoActions button,.postalSheet,.sheet,.grid,.stageTag) {color:#262723}
+}
+
 </style>
 </head><body>
 <div class="wrap">
 <header>
 <div class="brand"><span class="seal"><svg viewBox="0 0 40 40" fill="none" stroke="#fff2dc" stroke-width="2.4"><path d="M6 23V18A14 14 0 0 1 34 18V23M11 21V18A9 9 0 0 1 29 18V21M16 20V18A4 4 0 0 1 24 18V20M5 27Q12 22 20 27T35 27M9 32Q13 29 20 32T31 32"/></svg></span><div><b>街印</b><small>JIEYIN</small></div><span class="subbrand">武汉文创设计室</span></div>
 <nav><button id="menuBtn" onclick="menu()">客群选品</button><button onclick="sizesDlg()">印刷规格</button><button onclick="sourceDlg()">素材来源</button><button onclick="guide()">打样指南</button></nav>
-<div class="tools"><span class="small ok">离线可用</span><button class="accent" id="pack" onclick="doPack()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></svg>导出九款</button></div>
+<div class="tools"><jy-appearance></jy-appearance><span class="small ok">离线可用</span><button class="accent" id="pack" onclick="doPack()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></svg>导出九款</button></div>
 </header>
 <div class="layout">
 <aside>
@@ -246,5 +268,5 @@ aside{padding:17px;border-radius:10px}
 </div>
 <div class="foot"><span>街印　 /　武汉文创客群版　　图案由本机参数化绘制</span><div class="btns"><button onclick="guide()">使用说明</button><button onclick="sourceDlg()">来源登记</button><button onclick="resetAll()">恢复示例</button></div></div>
 </div>
-<dialog id="dlg"><div class="dialogHead row"><h2 id="modtitle"></h2><button class="close" aria-label="关闭" onclick="$('dlg').close()">×</button></div><div id="inner" class="inner"></div></dialog><div id="msg" hidden role="status"></div>
+<dialog id="dlg"><div class="dialogHead row"><h2 id="modtitle"></h2><jy-appearance></jy-appearance><button class="close" aria-label="关闭" onclick="$('dlg').close()">×</button></div><div id="inner" class="inner"></div></dialog><div id="msg" hidden role="status"></div>
 <script>

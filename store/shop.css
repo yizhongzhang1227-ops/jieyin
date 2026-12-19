@@ -243,3 +243,32 @@ body[data-screen=home].moving #head:before{background:rgba(255,250,237,.93);box-
  .localOne .thumb{width:clamp(86px,27vw,120px);height:110px}
  .localOne .links button{padding-inline:12px}
 }
+
+#head .hActions {display:flex;align-items:center;gap:12px}
+@media(max-width:780px) {
+  #head .hActions {gap:6px}
+  #head #aiHelp {padding-inline:10px}
+}
+@media(min-width:611px) and (max-width:740px) {
+  #head .page {width:95%;gap:6px}
+  #head .brand .logo {gap:4px}
+  #head .logo svg {width:33px;height:33px}
+  #head .logo strong {font-size:22px}
+  #head #aiHelp .ico {display:none}
+  #head nav.flex {gap:8px;font-size:12px}
+}
+@media screen {
+  html[data-jy-theme] :is(.hero,#head,#head nav),
+  html[data-jy-theme] body[data-mode=shop] #head::before,
+  html[data-jy-theme] body[data-screen=home].moving #head::before {
+    background:var(--jy-base);border-color:var(--jy-rule);
+  }
+  html[data-jy-theme] :is(.story,.hero h1 em,.kicker,.club p,.openerText b) {color:var(--jy-text)}
+  html[data-jy-theme] :is(.brand .brandSub,.headings p,.sealDot,.bread,.stageFoot,.opt small,.slidelabel,.segment button,.hero .intro,#patternCount,.localOne .links button:last-child) {color:var(--jy-hint)}
+  html[data-jy-theme] :is(.panelLabel,.sealDot.lit,#homegrid .cardText strong) {color:var(--jy-warn)}
+  html[data-jy-theme] :is(.box,.opt,.designTile,.segment .on,.stepper,.orderrow,.buy,.designEmpty) {background:var(--jy-card);color:var(--jy-text);border-color:var(--jy-rule)}
+  html[data-jy-theme] :is(.club,.opt.on,.drop,.pickup,.pickupCode,.storeTip,.openerText,.pickupPanel,#formats,.sealDot.lit) {background:var(--jy-sub);color:var(--jy-text)}
+  html[data-jy-theme] :is(.opt.on,.designTile.on,.segment .on) {box-shadow:inset 0 0 0 2px var(--jy-accent)}
+  html[data-jy-theme] .dot {outline-offset:2px}
+  html[data-jy-theme] .collection:before {background:var(--jy-sub)}
+}

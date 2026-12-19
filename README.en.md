@@ -9,3 +9,7 @@ Scroll past the storefront cover to preview nine designs on three different prod
 The public build draws its own SVG mockups and synthesizes the sample audio. It contains no operational database or uploaded artwork. The local SQLite file and browser storage persist independently. Use only test data on a trusted network. Merchant access assumes control of the local computer. Online payments, multi-tenant access control and production deployment are outside this demo.
 
 Run `node tests/roundtrip.cjs 19350` with Playwright and Chromium installed for three isolated end-to-end tests. See [validation](CHANGELOG.md), [technical references](CITATIONS.md) and [third-party notices](THIRD_PARTY.md).
+
+## Appearance
+
+The “外观” menu in the customer shop, staff area, sign-in page and standalone studio offers system, light, dark and original styles. The original style is the default. The preference is saved per browser origin, so separate local ports can be configured independently. Product artwork and print colors stay unchanged.

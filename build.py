@@ -44,7 +44,14 @@ def sound_js(audio=True):
 
 def studio():
     bag = (BASE/'store/assets/tote.svg').read_bytes()
-    return '\n'.join([source('head'),source('art.js'),source('people.js'),source('lettering.js'),
+    # Embed only the appearance component so offline artwork does not load shop code.
+    ui = (BASE/'store/ui.css').read_text(encoding='utf-8')
+    styles = ui[ui.index('/* Shared appearance.'):ui.index('/* End of shared appearance */')]
+    js = (BASE/'store/shared.js').read_text(encoding='utf-8')
+    control = js[:js.index('// End of shared appearance')]
+    head = source('head').replace('<style>', '<style>\n'+styles)
+    head = head.replace('</head>', '<script>'+control+'</script></head>')
+    return '\n'.join([head,source('art.js'),source('people.js'),source('lettering.js'),
         source('press.js'),sound_js(),source('retail.js'),source('live.js'),
         'const canvasBase64="'+b64(bag)+'";',source('card.js'),source('app.js'),source('record.js'),
         '</script></body></html>'])
