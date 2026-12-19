@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<defs>
+<linearGradient id="plate" x1="0" y1="0" x2="1" y2=".12">
+<stop stop-color="#847e76"/><stop offset=".03" stop-color="#ebe7e2"/><stop offset=".2" stop-color="#b0aaa8"/><stop offset=".54" stop-color="#e7e5e1"/><stop offset=".89" stop-color="#ada69f"/><stop offset=".97" stop-color="#f5f2e9"/><stop offset="1" stop-color="#787370"/>
+</linearGradient>
+<linearGradient id="pad" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#1a1920"/><stop offset=".42" stop-color="#363538"/><stop offset="1" stop-color="#14151b"/></linearGradient>
+<pattern id="lines" width="5" height="4" patternUnits="userSpaceOnUse"><path stroke="#574a3d" stroke-opacity=".15" d="M0 1h5"/><path stroke="white" stroke-opacity=".32" d="M0 2h5"/></pattern>
+<g id="case">
+<rect width="640" height="964" rx="50" fill="url(#plate)"/><rect width="640" height="964" rx="50" fill="url(#lines)"/>
+<rect x="12" y="11" width="616" height="938" rx="42" stroke="#fffbef" fill="none" stroke-width="3"/>
+<rect x="21" y="31" width="598" height="598" rx="15" fill="#342e2c"/>
+<path d="M72 776Q72 697 153 697H488Q568 697 568 775V836Q568 913 491 913H153Q72 913 72 836Z" fill="#77726c" stroke="#ede7dc" stroke-width="5"/>
+<path d="M202 697H438L395 758H245Z" fill="url(#plate)" stroke="#514f4a" stroke-width="3"/>
+</g>
+</defs>
+<g transform="translate(66 30)"><use href="#case"/><rect x="28" y="38" width="584" height="584" rx="10" fill="#fffcf4"/></g>
+<g transform="translate(830 30)"><use href="#case"/><rect x="28" y="38" width="584" height="584" rx="18" fill="url(#pad)"/></g>
+</svg>

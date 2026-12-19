@@ -49,6 +49,21 @@ def studio():
         'const canvasBase64="'+b64(bag)+'";',source('card.js'),source('app.js'),source('record.js'),
         '</script></body></html>'])
 
+
+def painter():
+    """Use the same drawing and audio code in the store and studio."""
+    def before(name, marker):
+        text = source(name)
+        if marker not in text:
+            raise ValueError("missing JS boundary in "+name)
+        return text.split(marker,1)[0]
+    return '\n'.join([source('art.js'), source('people.js'),
+        before('lettering.js','function typePanel'), sound_js(False),
+        source('live.js').splitlines()[0],before('retail.js','const fresh='),
+        before('card.js','const bagUrl='),
+        "async function extract(file){"+before('app.js','async function useAudio').split('async function extract(file){',1)[1],
+        source('catalog.js')]).encode('utf8')
+
 if __name__ == '__main__':
     out = BASE/'dist'/'studio.html'
     out.parent.mkdir(exist_ok=True)
