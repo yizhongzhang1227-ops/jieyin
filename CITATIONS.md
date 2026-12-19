@@ -23,6 +23,6 @@
 <a id="support"></a>
 ## [5] 门店对话
 
-[5] DeepSeek. DeepSeek V4.1 Flash 1214, Chat Completions API. [模型及请求格式](https://api-docs.deepseek.com/api/create-chat-completion/)，2026-12-19 查阅。赛事使用的模型标识为 `deepseek-v4.1-flash-1214`，来自赛事环境。本项目未使用本地模型权重。
+[5] DeepSeek. DeepSeek V4.1 Flash 1214, Chat Completions API. [版本公告](https://api-docs.deepseek.com/news/news261214/)及[请求格式](https://api-docs.deepseek.com/api/create-chat-completion/)，2026-12-19 查阅。赛事使用的模型标识为 `deepseek-v4.1-flash-1214`，来自赛事环境。本项目未使用本地模型权重。
 
 顾客客服使用店铺资料、咨询文字和当前访客订单状态。商家店助使用同一型号 [5]，按任务接收门店统计与店主问题，或选定会话的近期咨询、商品资料和订单状态。模型不能操作订单。浏览器内的照片、录音和定稿不随咨询主动发送。AI 暂不可用时，页面标明常见问答或转交店员。

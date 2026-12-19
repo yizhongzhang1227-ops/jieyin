@@ -281,7 +281,7 @@ async function staffChat(peer){
  const orders=db.orders.filter(o=>o.peer===peer);
  showDialog(icon('talk')+' '+safe(buyerOf(peer)),`<div class="linked">${orders.map(o=>`<button class="chip" onclick="openTicket('${o.id}')">${o.id} · ${codes[o.state]}</button>`).join('')||'尚未下单'}</div><div id="chatLog" aria-live="polite"></div>
  <div class="draftLine"><small class="streamLabel"></small><button class="aiLink" id="draftReply" disabled onclick="suggestReply()">${icon('wand')} AI 拟回复</button></div>
- <div id="suggestion" hidden></div><form id="compose"><textarea aria-label="回复顾客" rows="2" maxlength="400" autocomplete="off" placeholder="回复顾客…" id="ask" required></textarea><button class="btn" id="sendMsg">发送</button></form><div id="msgInfo" role="status"></div>`,'chatDialog');
+ <small class="modelNote">拟回复 · ${modelLabel}，由店员审核后发送。</small><div id="suggestion" hidden></div><form id="compose"><textarea aria-label="回复顾客" rows="2" maxlength="400" autocomplete="off" placeholder="回复顾客…" id="ask" required></textarea><button class="btn" id="sendMsg">发送</button></form><div id="msgInfo" role="status"></div>`,'chatDialog');
  badgeStatus();showConversation(recent.filter(m=>m.peer===peer));
  const input=el('ask'),k='jy-reply-'+peer;
  input.value=sessionStorage.getItem(k)||'';input.oninput=()=>sessionStorage.setItem(k,input.value);
@@ -347,7 +347,7 @@ function openManager(){
  <div class="askBox"><h3>问问店助</h3><div class="quickPrompts">${['今天先做什么？','哪些商品要补货？','总结今天的经营情况'].map(t=>`<button>${t}</button>`).join('')}</div>
  <div id="managerAnswer" aria-live="polite">结合订单进度、库存和待回复数量给出建议。对话中可以单独请 AI 拟回复。</div>
  <form id="managerForm"><input id="managerPrompt" maxlength="240" autocomplete="off" aria-label="询问门店经营" placeholder="例如，有没有制作超时的订单？" required><button class="btn">询问</button></form>
- <p class="modelNote">DeepSeek V4.1 Flash 1214 · 仅提供建议，订单与库存由店员确认修改。</p></div>`,'managerDialog');
+ <p class="modelNote">经营建议 · ${modelLabel}。订单与库存由店员确认修改。</p></div>`,'managerDialog');
  managerStats();
  const input=el('managerPrompt'),form=el('managerForm'),result=el('managerAnswer');
  document.querySelectorAll('.quickPrompts button').forEach(b=>b.onclick=()=>{input.value=b.textContent;form.requestSubmit()});

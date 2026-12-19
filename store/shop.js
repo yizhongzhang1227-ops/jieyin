@@ -464,7 +464,7 @@ async function readChat(){
 }
 async function chatOpen(){
  selectedId='';chatSession++;const sid=chatSession;
- showDialog(icon('talk')+' 街印 AI 客服',`<div class="privacy">咨询会保存到门店，AI 由赛事 DeepSeek 提供。请勿发送电话、地址或取货码。</div><div id="chatLog" aria-live="polite">${leadChat}</div><div class="quick">${['送长辈选什么？','怎么印照片？','订单到哪了？','转人工'].map(t=>'<button type="button" class="chip">'+t+'</button>').join('')}</div>${composer('问问街印…')}`,'chatDialog');
+ showDialog(icon('talk')+' 街印 AI 客服',`<div class="privacy">智能咨询 · ${modelLabel}。门店保留咨询记录。请勿发送电话、地址或取货码。</div><div id="chatLog" aria-live="polite">${leadChat}</div><div class="quick">${['送长辈选什么？','怎么印照片？','订单到哪了？','转人工'].map(t=>'<button type="button" class="chip">'+t+'</button>').join('')}</div>${composer('问问街印…')}`,'chatDialog');
  const form=el('compose'),field=el('ask');
  field.value=sessionStorage.getItem('jy-draft')||'';
  field.oninput=()=>sessionStorage.setItem('jy-draft',field.value);

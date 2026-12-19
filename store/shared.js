@@ -95,6 +95,7 @@ async function seeHardware(id){
 function itemThumb(it,alt){let tag='<img alt="'+alt+'" src="'+it.thumb+'">';return it.pid===2?bottle(tag):tag}
 
 paths.talk='M20 15C22 6 17 3 12 3S2 6 3 13Q3 16 6 18L5 22L11 20Q18 20 20 15ZM8 11H8.1M12 11H12.1M16 11H16.1';
+const modelLabel = 'DeepSeek V4.1 Flash 1214 <a title="查看模型版本说明" target="_blank" rel="noopener noreferrer" href="https://api-docs.deepseek.com/news/news261214/">[5]</a>';
 const speaker={user:'顾客',ai:'街印 AI · DeepSeek',staff:'门店回复',manual:'转人工',guide:'门店提示',faq:'门店常见问答',pending:'连接提示',activity:'购物袋',order:'订单动态'};
 function chatRows(rows){
  return rows.map(m=>{

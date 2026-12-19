@@ -62,6 +62,7 @@ async function check(browser, kind, url) {
   if (kind==='shop' || kind==='desk') {
     await p.click(kind==='shop'?'#aiHelp':'#openManager');
     await p.waitForSelector('#modal[open]');
+    assert.match(await p.locator('#modal').innerText(), /DeepSeek V4\.1 Flash 1214 \[5\]/);
     assert.equal(await p.locator('#modal').evaluate(e=>getComputedStyle(e).backgroundColor), 'rgb(24, 26, 31)');
     await p.locator('#modal jy-appearance select').selectOption('light');
     assert.equal(await skin(),'light');
