@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """街印门店。两个独立端口，单机 SQLite，默认仅回环地址。"""
+import hashlib,subprocess,shutil
 import os, sys, json, sqlite3, threading, secrets, time, socket, re, base64, math, argparse, ipaddress, mimetypes, traceback, io
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -46,6 +47,8 @@ def init():
   CREATE INDEX IF NOT EXISTS mine ON orders(visitor,created);
   CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY,ord TEXT REFERENCES orders(id),pid INTEGER,name TEXT,title TEXT,price INTEGER,qty INTEGER,details TEXT,thumb TEXT,front BLOB,back BLOB);
   CREATE INDEX IF NOT EXISTS items_ord ON items(ord);
+  CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY,peer TEXT,request TEXT,role TEXT,ts INTEGER,body TEXT,UNIQUE(peer,request));
+  CREATE INDEX IF NOT EXISTS chatlog ON messages(peer,id);
   CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,ord TEXT,ts INTEGER,state INTEGER,what TEXT);
   """)
   d.execute('INSERT OR IGNORE INTO shop VALUES (1,?)',(json.dumps(DEFAULTS),))
@@ -63,7 +66,7 @@ def perks(d,visitor,s):
 def orderinfo(d,row,merchant,full=True):
  obj=dict(row);obj.pop('visitor');obj.pop('request')
  if not merchant:obj.pop('internal')
- else:obj.pop('code')
+ else:obj.pop('code');obj['peer']=identity(row['visitor'])
  cols='id,pid,name,title,price,qty,details'+(',thumb' if full else '')
  obj['items']=[dict(x) for x in d.execute('SELECT '+cols+' FROM items WHERE ord=? ORDER BY id',(obj['id'],))]
  obj['pickup']=json.loads(obj['pickup'])
@@ -117,8 +120,61 @@ def create(d,p,person):
  pickup=json.dumps(dict(place=cfg['place'],hours=cfg['hours'],message=cfg['message']))
  d.execute('INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(oid,person,key,now,now,buyer,note,total,discount,benefit['offer'],0,f'{secrets.randbelow(1000000):06d}',now+cfg['eta']*60,'',pickup))
  d.executemany('INSERT INTO items(ord,pid,name,title,price,qty,details,thumb,front,back) VALUES (?,?,?,?,?,?,?,?,?,?)',[(oid,*l) for l in lines])
+ post(d,identity(person),'order','已下单 · '+oid)
  event(d,oid,0,'已提交，等待门店确认');return dict(id=oid)
+def identity(user):
+ return hashlib.sha256(user.encode()).hexdigest()[:32]
+def post(d,peer,role,body,key=None):
+ return d.execute('INSERT OR IGNORE INTO messages(peer,request,role,ts,body) VALUES(?,?,?,?,?)',(peer,key or secrets.token_hex(24),role,int(time.time()),body))
+def thread(d,peer,admin,since=0):
+ rows=[dict(x) for x in d.execute('SELECT id,role,ts,body FROM messages WHERE peer=? AND id>? ORDER BY id DESC LIMIT 150',(peer,since))]
+ chat=[x for x in rows if x['role'] not in ('activity','order')]
+ return dict(messages=list(reversed(rows if admin else chat)),waiting=bool(chat and chat[0]['role'] in ('manual','guide')))
+def inbox(d):
+ return [dict(row,waiting=row['live'] in ('manual','guide')) for row in d.execute("""SELECT peer,id,role,substr(body,1,100) AS body,ts,
+  (SELECT m.role FROM messages m WHERE m.peer=t.peer AND m.role NOT IN ('activity','order') ORDER BY id DESC LIMIT 1) AS live
+  FROM messages t WHERE id IN (SELECT MAX(id) FROM messages GROUP BY peer) ORDER BY live IN ('manual','guide') DESC,id DESC""")]
+def support(route,data,user,admin):
+ peer=text(data.get('peer'),32,True) if admin else identity(user)
+ need(re.fullmatch('[a-f0-9]{32}',peer),'请重新打开会话')
+ if route=='thread':
+  with open_db() as d:return thread(d,peer,admin,integer(data.get('since',0),0,2**53-1))
+ key=text(data['request'],72,True);need(re.fullmatch('[a-f0-9]{16,72}',key),'请重新发送')
+ with open_db(True) as d:
+  if route=='reply':
+   need(admin,'仅限店员')
+   need(d.execute('SELECT 1 FROM messages WHERE peer=? LIMIT 1',(peer,)).fetchone() or any(identity(r[0])==peer for r in d.execute('SELECT DISTINCT visitor FROM orders')),'请重新打开顾客记录')
+   post(d,peer,'staff',text(data['body'],400,True),'staff-'+key)
+   return thread(d,peer,True)
+  need(not admin,'仅限顾客')
+  recent=d.execute('SELECT count(*) FROM messages WHERE peer=? AND ts>?',(peer,int(time.time())-60)).fetchone()[0]
+  need(recent<45,'操作频繁，请稍后再试')
+  if route=='activity':
+   item=products(d)[integer(data['pid'],0,2)]
+   post(d,peer,'activity','加入购物袋 · '+item['name'],'cart-'+key);return dict(saved=True)
+  body=text(data['body'],400,True);manual=body=='转人工' or thread(d,peer,False)['waiting']
+  saved=post(d,peer,'manual' if manual else 'user',body,key)
+  if not saved.rowcount or manual:return thread(d,peer,False)
+  mid=saved.lastrowid
+  context=dict(shop=settings(d),products=products(d),status=[STATES[x[0]] for x in d.execute('SELECT state FROM orders WHERE visitor=? ORDER BY rowid DESC LIMIT 3',(user,))],messages=thread(d,peer,False)['messages'])
+  available=d.execute("SELECT count(*) FROM messages WHERE role='user' AND ts>?",(int(time.time())-3600,)).fetchone()[0]<=120
+ # Commit the question before contacting the model. A slow connection never holds the store write lock.
+ try:
+  exe=shutil.which('node') if os.getenv('SAIG_API_KEY') else None
+  if not available or not exe:raise RuntimeError()
+  r=subprocess.run([exe,str(ROOT/'chat-local.mjs')],input=json.dumps(context).encode(),capture_output=True,timeout=26,check=True)
+  out=r.stdout.decode().strip()[:650]
+  if not out:raise RuntimeError()
+  role='ai'
+ except Exception:
+  out='AI 暂时无法回复，问题已转给店员。可先在「我的订单」查看进度和自提信息。';role='guide'
+ with open_db(True) as d:
+  if not d.execute("SELECT id FROM messages WHERE peer=? AND id>? AND role IN ('staff','manual') LIMIT 1",(peer,mid)).fetchone():post(d,peer,role,out,'ai-'+key)
+  return thread(d,peer,False)
+
+
 def handler(url,data,user,admin):
+ if url in ['thread','reply','ask','activity']:return support(url,data,user,admin)
  with open_db(url not in ['catalog','orders','one','art','dashboard']) as d:
   cfg=settings(d)
   if url=='catalog':return dict(shop=cfg,products=products(d),perks=perks(d,user,cfg))
@@ -148,10 +204,11 @@ def handler(url,data,user,admin):
     need(data.get('paid') is True,'请先确认已到店收款')
     why='已核销，门店确认收款'
    d.execute('UPDATE orders SET state=?,eta=?,updated=? WHERE id=?',(n,eta,int(time.time()),row['id']))
+   post(d,identity(row['visitor']),'order',row['id']+' · '+why)
    event(d,row['id'],n,why);return orderinfo(d,find(d,row['id'],user,admin),admin)
   need(admin,'请在门店电脑操作')
   if url=='dashboard':
-   return dict(shop=cfg,products=products(d),now=int(time.time()),orders=[orderinfo(d,r,True,False) for r in d.execute('SELECT * FROM orders ORDER BY rowid DESC')])
+   return dict(shop=cfg,products=products(d),threads=inbox(d),now=int(time.time()),orders=[orderinfo(d,r,True,False) for r in d.execute('SELECT * FROM orders ORDER BY rowid DESC')])
   if url=='memo':
    row=find(d,data['id'],user,True);v=text(data['memo'],240)
    need(row['internal']==data['old'],'备注已更新，请重新打开订单')
@@ -178,7 +235,9 @@ class Site(BaseHTTPRequestHandler):
   self.send_header('Cache-Control','public, max-age=3600' if cache else 'no-store')
   self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer')
   self.send_header('Content-Security-Policy',"default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
-  self.end_headers();self.wfile.write(x)
+  self.end_headers()
+  try:self.wfile.write(x)
+  except (BrokenPipeError,ConnectionResetError):pass
  def valid(self):
   host=self.headers.get('Host','')
   return host in self.server.hosts and self.headers.get('Origin','http://'+host)=='http://'+host
@@ -189,7 +248,7 @@ class Site(BaseHTTPRequestHandler):
   if path=='/ping':return self.send({'id':'jieyin-retail-20261219','role':role,'pid':os.getpid() if self.server.admin else None})
   target=role+'.html' if path in ('/','/'+role+'.html') else path[1:]
   if target=='painter.js':return self.send(PAINTER,'text/javascript; charset=utf-8')
-  if target not in {role+'.html',role+'.js',role+'.css','ui.css','shared.js','painter.js'} and not re.fullmatch(r'assets/[a-zA-Z0-9_.-]+\.(?:png|jpg|webp|svg|wav)',target):
+  if target not in {role+'.html',role+'.js',role+'.css','ui.css','shared.js','painter.js','sw.js'} and not re.fullmatch(r'assets/[a-zA-Z0-9_.-]+\.(?:png|jpg|webp|svg|wav)',target):
    return self.send({},status=404)
   file=WEB/target
   if not file.is_file():return self.send({},status=404)
