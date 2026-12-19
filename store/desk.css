@@ -33,3 +33,110 @@ aside{background:linear-gradient(160deg,#153f33,#0f322b);padding-top:30px}aside 
 @media(max-width:1060px){body{--nav:180px}aside{padding-inline:10px}#bar .sync{display:none}}
 @media(max-width:890px){body{--nav:0px}aside{position:sticky;top:0;padding:10px 13px;min-height:61px}aside nav button{min-height:40px;font-size:13px;padding:8px;gap:5px}#bar{top:61px}aside .tag{display:none}aside nav .ico{display:none}.moving aside{background:#103b31eb;backdrop-filter:blur(16px)}}
 @media(max-width:715px){aside{display:block;padding:0}aside .logo{margin:0!important}.homeBrand{height:58px;padding:7px 13px;display:flex}.homeBrand .logo strong{display:block;font-size:21px}.homeBrand .logo svg{width:35px;height:35px}.homeBrand .tag{display:inline-block;padding:3px 7px;font-size:12px}aside nav{display:grid;grid-template-columns:repeat(5,1fr);padding:0 4px 7px;gap:0}aside nav button{display:block;text-align:center;white-space:nowrap;min-height:36px;font-size:clamp(12px,3.35vw,14px);padding:6px 0}aside nav button b{display:none}#bar{top:101px;height:56px;padding:0 12px;z-index:5;backdrop-filter:none;-webkit-backdrop-filter:none}#bar h1{font-size:18px}#bar .btn{font-size:13px;min-height:35px;padding:6px 11px}#toInbox{position:fixed;right:13px;top:11px}#bar .ico{display:none}.contact{padding:12px;gap:9px}.when{font-size:12px}.avatar{width:33px;height:33px}.boxTop p{margin:6px 0}#board{padding-top:12px}}
+
+#openManager{background:#134e41;color:white;border-color:transparent}
+#openManager:hover{background:#236d5d}
+#bar .actions{gap:8px}
+#bar .btn{white-space:nowrap;padding:9px 15px}
+#bar .sync{font-variant-numeric:tabular-nums}
+#bar h1{white-space:nowrap}
+.sourceNote{font-size:14px;background:#e2ede5;border-left:3px solid #47836c;margin-bottom:16px;padding:10px 15px;color:#2a5548}
+.sourceNote a{text-decoration:underline;text-underline-offset:3px;color:#164a3c;font-weight:700;margin:0 3px}
+#liveStrip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:23px;margin:0 0 22px;padding:15px 21px;background:#fffefa}
+.stripTitle{display:grid;grid-template-columns:24px auto;align-items:center;gap:5px;color:#204c40}
+.stripTitle b,.stripTitle .ico{font-size:16px}
+.streamLabel{font:500 13px/1.5 system-ui;color:#9a5019;display:inline-flex;align-items:center;gap:6px}
+.streamLabel[data-connected=yes]{color:#25654e}
+.streamLabel:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.stripTitle .streamLabel{grid-column:1/-1}
+.stripRows{border-left:1px solid var(--line);padding-left:18px;min-width:0}
+.stripLine{display:flex;width:100%;align-items:center;gap:16px;padding:3px 0;text-align:left}
+.stripLine b{width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.stripLine span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stripLine time,.liveEvent time{font-size:13px;color:#66786d;font-variant-numeric:tabular-nums}
+.stripLink,.aiLink{color:#175949;font-weight:650;white-space:nowrap;padding:7px 11px;border-radius:8px;background:#e8f0e8;font-size:14px}
+.role-ai{color:#a73f25}
+.role-user,.role-manual{color:#185340}
+.inboxGrid{display:grid;grid-template-columns:minmax(270px,36%) minmax(0,1fr);gap:20px;align-items:start}
+.contacts{grid-area:1/1}.streamBoard{grid-area:1/2}
+.inboxGrid .boxTop{height:auto;min-height:77px;padding:18px 20px;gap:8px}
+.inboxGrid .boxTop h2{font-size:19px}
+.contacts .contact{padding:15px;gap:12px}
+.contacts .avatar{height:34px;width:34px}
+.contacts .when{font-size:12px}
+.inboxEmpty{padding:46px 18px;text-align:center;color:#567164}
+.liveEvent{display:block;text-align:left;width:100%;padding:17px 22px;border-top:1px solid var(--line)}
+.liveEvent:hover,.contact:hover{background:#f6f9f2}
+.liveEvent .row{justify-content:start;gap:12px;flex-wrap:wrap}
+.liveEvent b{font-size:14px;overflow-wrap:anywhere}
+.liveEvent span{font-size:13px;color:#65756d;overflow-wrap:anywhere}
+.liveEvent time{margin-left:auto;white-space:nowrap}
+.liveEvent p{font-size:16px;line-height:1.65;color:#233832;margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere}
+.liveEvent:first-child{background:#f7f9f3;box-shadow:inset 3px 0 #437659}
+.draftLine,.briefLead{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.chatDialog #chatLog{min-height:94px}
+.chatDialog #ask{font-size:16px}
+#suggestion{padding:10px;border-radius:9px;background:#fbf2de;overflow:auto;max-height:135px;min-height:65px;white-space:pre-line}
+#suggestion button{margin-top:6px}
+.managerDialog{width:min(94vw,650px);background:#fafaf5}
+.managerDialog .dhead{background:#153f35;color:#fcf6e5}
+.managerDialog .dhead h2{display:flex;align-items:center;gap:10px;font-size:20px}
+.managerDialog .round{background:#fff;color:#164b3e}
+.briefLead{margin-bottom:12px}.briefLead b{font-size:18px}.briefLead span,.modelNote{font-size:13px;color:#5e7167}
+#managerStats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#managerStats button{display:grid;text-align:left;padding:12px;background:#e6efe4;color:#134633;border-radius:12px}
+#managerStats b{font-size:27px;line-height:1.2}#managerStats span{font-size:13px;margin-top:4px}
+#managerStats button:hover{background:#d8e8d4}
+.quickTasks,.quickPrompts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.quickTasks{margin:13px 0 22px}
+.quickTasks button,.quickPrompts button{background:white;border:1px solid #d1dbcf;color:#1c5847;border-radius:24px;padding:8px 12px;font-size:14px}
+.quickTasks button:hover,.quickPrompts button:hover{border-color:#bc5439;color:#ae3921}
+.askBox{border-top:1px solid var(--line);padding-top:20px}
+.askBox h3{margin-bottom:12px}
+#managerAnswer{font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;background:white;border-radius:13px;border:1px solid var(--line);padding:15px;margin:14px 0;min-height:91px}
+#managerForm{display:flex;gap:8px;margin-bottom:10px}#managerPrompt{flex:1;font-size:16px}
+.nextTask{display:block;margin-top:13px}
+@media(max-width:1220px){
+ #bar .sync{display:none}#bar .btn{font-size:14px;padding:8px 12px}
+ .contacts .avatar{display:none}.contacts .contact{gap:8px}
+ .inboxGrid{gap:14px}
+}
+@media(max-width:980px){
+ #bar .btn .ico{display:none}#bar .btn{font-size:13px;padding:7px 10px}
+ .stripLine b{width:6.6em}.stripLine time{display:none}
+}
+@media(max-width:820px){
+ .inboxGrid{display:flex;flex-direction:column;align-items:stretch}
+ .streamBoard .activityList{max-height:40dvh;overflow:auto}
+ .contacts .avatar{display:grid}.contacts .contact{padding:15px}
+ .liveEvent{padding:12px 15px}.inboxGrid .boxTop{min-height:54px;padding:12px 16px}
+}
+@media(max-width:715px){
+ #liveStrip{gap:7px;padding:12px 14px;margin:0 0 14px;grid-template-columns:1fr auto}
+ .stripTitle{display:flex;align-items:center;gap:10px}.stripTitle .ico{display:none}
+ .stripTitle b{font-size:15px}.stripLink{grid-area:1/2;font-size:13px}
+ .stripRows{grid-area:2/1/3/3;border:0;padding-left:0}
+ .stripLine{gap:9px;font-size:14px}.stripLine b{width:6.5em}
+ .stripRows .muted{font-size:13px}
+ #bar .actions{gap:5px}#bar h1{font-size:17px}
+ #bar .btn{font-size:13px;padding:7px 10px;min-height:35px}
+ #bar #openManager{position:fixed;right:103px;top:11px;background:#ffefd3;color:#194338}
+ #bar .remoteDesk{position:static;font-size:12px}
+ .sourceNote{padding:9px 10px;font-size:13px;margin-bottom:12px}
+ #bar #toInbox{min-width:80px}
+ .managerDialog .dpad{padding:15px}
+ #managerStats{gap:6px}#managerStats button{padding:9px 6px}
+ #managerStats span{font-size:12px}#managerStats b{font-size:24px}
+ .quickTasks button,.quickPrompts button{font-size:13px;padding:7px 10px}
+}
+@media(max-width:400px){
+ .homeBrand .tag{display:none}
+ #bar .btn{font-size:12px;padding:6px 8px}#bar h1{font-size:16px}
+ #bar #openManager{right:100px}
+ .managerDialog #managerStats{grid-template-columns:repeat(2,1fr)}
+}
+
+.chatDialog #compose{align-items:flex-end}
+.chatDialog #compose textarea{flex:1;min-height:66px;max-height:156px;resize:vertical;line-height:1.45}
+.chatDialog #compose .btn{height:46px}
+@media(max-height:610px){.chatDialog .dpad{gap:4px}.chatDialog #compose textarea{max-height:72px}.chatDialog .linked{padding:4px 0}}

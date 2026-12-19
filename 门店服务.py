@@ -160,11 +160,8 @@ def support(route,data,user,admin):
   available=d.execute("SELECT count(*) FROM messages WHERE role='user' AND ts>?",(int(time.time())-3600,)).fetchone()[0]<=120
  # Commit the question before contacting the model. A slow connection never holds the store write lock.
  try:
-  exe=shutil.which('node') if os.getenv('SAIG_API_KEY') else None
-  if not available or not exe:raise RuntimeError()
-  r=subprocess.run([exe,str(ROOT/'chat-local.mjs')],input=json.dumps(context).encode(),capture_output=True,timeout=26,check=True)
-  out=r.stdout.decode().strip()[:650]
-  if not out:raise RuntimeError()
+  if not available:raise RuntimeError()
+  out=model_answer(context)
   role='ai'
  except Exception:
   out='AI 暂时无法回复，问题已转给店员。可先在「我的订单」查看进度和自提信息。';role='guide'
@@ -173,7 +170,40 @@ def support(route,data,user,admin):
   return thread(d,peer,False)
 
 
+def model_answer(context):
+  exe=shutil.which('node') if os.getenv('SAIG_API_KEY') else None
+  if not exe:raise RuntimeError()
+  r=subprocess.run([exe,str(ROOT/'chat-local.mjs')],input=json.dumps(context).encode(),capture_output=True,timeout=26,check=True)
+  out=r.stdout.decode().strip()[:650]
+  if not out:raise RuntimeError()
+  return out
+
+def changes(d,since):
+ return [dict(r) for r in d.execute('SELECT id,peer,role,body,ts FROM messages WHERE id>? ORDER BY id LIMIT 80',(integer(since,0,2**53-1),))]
+def manage(data):
+ kind=data.get('kind')
+ need(kind in ('brief','draft'),'请重新选择店助功能')
+ with open_db() as d:
+  ctx=dict(kind=kind,shop=settings(d),products=products(d))
+  if kind=='draft':
+   peer=text(data['peer'],32,True)
+   need(re.fullmatch('[a-f0-9]{32}',peer),'会话标识有误')
+   ctx['messages']=thread(d,peer,True)['messages']
+   need(any(m['role'] in ('user','manual') for m in ctx['messages']),'这位顾客还没有提问')
+   ctx['status']=[STATES[x[1]] for x in d.execute('SELECT visitor,state FROM orders ORDER BY created DESC') if identity(x[0])==peer][:3]
+  else:
+   ctx['prompt']=text(data['prompt'],240,True)
+   stamp=int(time.time());today=(stamp+28800)//86400*86400-28800
+   stats=d.execute('SELECT state,eta,created,updated,total-discount AS amount FROM orders').fetchall()
+   ctx['metrics']=dict(states=[sum(x['state']==i for x in stats) for i in range(6)],today=sum(x['created']>=today for x in stats),revenue=sum(x['amount'] for x in stats if x['updated']>=today and x['state']==4),late=sum(x['state'] in (1,2) and x['eta']<stamp for x in stats),waiting=sum(t['waiting'] for t in inbox(d)))
+ try:return dict(answer=model_answer(ctx),model='deepseek-v4.1-flash-1214')
+ except Exception:raise Error('AI 店助暂时无法连接，可直接使用快捷操作。')
+
 def handler(url,data,user,admin):
+ if url in ('manager','changes'):
+  need(admin,'请在商家端操作')
+  if url=='manager':return manage(data)
+  with open_db() as d:return dict(messages=changes(d,data['since']))
  if url in ['thread','reply','ask','activity']:return support(url,data,user,admin)
  with open_db(url not in ['catalog','orders','one','art','dashboard']) as d:
   cfg=settings(d)
@@ -208,7 +238,7 @@ def handler(url,data,user,admin):
    event(d,row['id'],n,why);return orderinfo(d,find(d,row['id'],user,admin),admin)
   need(admin,'请在门店电脑操作')
   if url=='dashboard':
-   return dict(shop=cfg,products=products(d),threads=inbox(d),now=int(time.time()),orders=[orderinfo(d,r,True,False) for r in d.execute('SELECT * FROM orders ORDER BY rowid DESC')])
+   return dict(shop=cfg,products=products(d),threads=inbox(d),recent=list(reversed([dict(r) for r in d.execute('SELECT id,peer,role,ts,body FROM messages ORDER BY id DESC LIMIT 60')])),now=int(time.time()),orders=[orderinfo(d,r,True,False) for r in d.execute('SELECT * FROM orders ORDER BY rowid DESC')])
   if url=='memo':
    row=find(d,data['id'],user,True);v=text(data['memo'],240)
    need(row['internal']==data['old'],'备注已更新，请重新打开订单')
@@ -225,6 +255,7 @@ def handler(url,data,user,admin):
    return dict(saved=True)
   raise Error('未知操作')
 class HTTP(ThreadingHTTPServer):
+ request_queue_size=64
  allow_reuse_address=True
  daemon_threads=True
 class Site(BaseHTTPRequestHandler):
@@ -254,6 +285,20 @@ class Site(BaseHTTPRequestHandler):
   if not file.is_file():return self.send({},status=404)
   typ=mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
   return self.send(file.read_bytes(),typ,cache=target.startswith('assets/'))
+ def stream(self,since):
+  cursor=integer(since,0,2**53-1)
+  self.send_response(200);self.send_header('Content-Type','text/event-stream; charset=utf-8')
+  self.send_header('Cache-Control','private, no-store, no-transform');self.send_header('Connection','close');self.end_headers()
+  try:
+   for n in range(48):
+    with open_db() as d:msgs=changes(d,cursor)
+    if msgs or n%8==0:
+     if msgs:cursor=msgs[-1]['id']
+     frame='data: '+json.dumps(dict(messages=msgs,at=int(time.time())),ensure_ascii=False)+'\n\n'
+     self.wfile.write(frame.encode());self.wfile.flush()
+    if len(msgs)<80:time.sleep(.4)
+  except (BrokenPipeError,ConnectionResetError,OSError):pass
+  self.close_connection=True
  def do_POST(self):
   if not self.valid():return self.send({'error':'请使用本机门店入口'},status=403)
   try:
@@ -264,6 +309,7 @@ class Site(BaseHTTPRequestHandler):
    need(self.server.admin or re.fullmatch('[0-9a-f]{48}',key),'请刷新顾客页面')
    route=urlsplit(self.path).path
    need(route.startswith('/api/'),'地址有误')
+   if route=='/api/events' and self.server.admin:return self.stream(payload['since'])
    result=handler(route[5:],payload,key,self.server.admin)
    self.send(result,'image/jpeg' if isinstance(result,bytes) else 'application/json; charset=utf-8')
   except Error as e:self.send({'error':str(e)},status=400)

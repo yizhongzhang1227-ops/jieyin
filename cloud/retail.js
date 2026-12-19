@@ -77,6 +77,32 @@ export async function retail(req,env){
  }
  const nonce=()=>{check(/^[0-9a-f]{16,72}$/.test(data.request));return data.request};
  const add=(peer,role,body,id=uuid())=>sql('INSERT OR IGNORE INTO messages(peer,request,role,ts,body) VALUES(?,?,?,?,?)',peer,id,role,now(),body);
+ // The stream and its cursor-based fallback are only available after the owner check.
+ if(route==='events'||route==='changes'){
+  check(staff,'仅限店主',403);
+  let cursor=int(data.since,0,Number.MAX_SAFE_INTEGER);
+  const changes=()=>rows("SELECT id,peer,role,body,ts FROM messages WHERE id>? ORDER BY id LIMIT 80",cursor);
+  if(route==='changes')return json({messages:await changes()});
+  let cancelled=false;
+  const stream=new ReadableStream({
+   async start(controller){
+    const encoder=new TextEncoder();
+    try{
+     for(let n=0;n<28&&!cancelled&&!req.signal.aborted;n++){
+      const messages=await changes();
+      if(cancelled||req.signal.aborted)break;
+      if(messages.length||n%5===0){
+       if(messages.length)cursor=messages.at(-1).id;
+       controller.enqueue(encoder.encode('data: '+compact({messages,at:now()})+'\n\n'));
+      }
+      if(n!==27)await new Promise(done=>setTimeout(done,messages.length===80?0:720))
+     }
+     if(!cancelled)controller.close()
+    }catch{if(!cancelled)controller.error(Error('interrupted'))}
+   },cancel(){cancelled=true}
+  });
+  return new Response(stream,{headers:{...headers,'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'private, no-store, no-transform','X-Accel-Buffering':'no'}})
+ }
  const getStore=async()=>await one('SELECT rev,doc FROM shop WHERE id=1');
  let snapshot=await getStore();
  if(!snapshot){await sql('INSERT OR IGNORE INTO shop VALUES(1,1,?)',compact(defaults)).run();snapshot=await getStore()}
@@ -133,7 +159,7 @@ export async function retail(req,env){
  if(route==='ask'&&!staff){
  const key=nonce(),body=txt(data.body,400,true);
  if(await one('SELECT id FROM messages WHERE peer=? AND request=?',me,key))return json(await thread(me));
- await limit(me+'u',14,60);await limit('all-chat',500,3600);
+ await Promise.all([limit(me+'u',14,60),limit('all-chat',500,3600)]);
  const prior=await thread(me);
  const manual=body==='转人工'||prior.waiting;
 
@@ -142,7 +168,7 @@ export async function retail(req,env){
  if(!saved.meta.changes||manual)return json(await thread(me));
  let role='ai',out,service='ready';
  try{
- await limit('ai',120,3600);await limit(me+'ai',35,3600);
+ await Promise.all([limit('ai',120,3600),limit(me+'ai',35,3600)]);
  out=await answer({shop,products,status:(await mine()).slice(0,3).map(o=>states[o.state]),messages:[...prior.messages,{role:'user',body}]},env.SAIG_API_KEY)
  }catch(err){
  service=/^(config|empty|upstream_\d+)$/.test(err.message)?err.message:err.http===429?'limited':err.name==='TimeoutError'?'timeout':err.name==='SyntaxError'?'format':/dns|resolve/i.test(err.message)?'dns':/ssl|tls|certificate/i.test(err.message)?'tls':/not allowed|restricted|denied|blocked/i.test(err.message)?'restricted':'connection';
@@ -150,8 +176,7 @@ export async function retail(req,env){
  if(faq){role='faq';out=faq}
  else{role='guide';out='AI 暂时无法回复，已转人工。可在「我的订单」查看进度和自提信息。'}
  }
- if(!await one("SELECT id FROM messages WHERE peer=? AND id>? AND role IN ('manual','staff') LIMIT 1",me,saved.meta.last_row_id))
- await add(me,role,out,'ai-'+key).run();
+ await sql("INSERT OR IGNORE INTO messages(peer,request,role,ts,body) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM messages WHERE peer=? AND id>? AND role IN ('manual','staff'))",me,'ai-'+key,role,now(),out,me,saved.meta.last_row_id).run();
  return json({...await thread(me),service})
  }
  if(route==='one')return json(clean(await readOrder(data.id),staff,true));
@@ -210,11 +235,31 @@ export async function retail(req,env){
  return json(clean(o,staff,true))
  }
  check(staff,'仅限商家',403);
+ if(route==='manager'){
+  await limit('manager-ai',100,3600);
+  check(data.kind==='brief'||data.kind==='draft','请重新选择店助功能');
+  const kind=data.kind,ctx={kind,shop,products};
+  if(kind==='draft'){
+   const peer=txt(data.peer,32,true);check(/^[a-f0-9]{32}$/.test(peer));
+   ctx.messages=(await thread(peer)).messages;
+   check(ctx.messages.some(m=>['user','manual'].includes(m.role)),'这位顾客还没有提问');
+   ctx.status=(await rows("SELECT json_extract(doc,'$.state') AS state FROM orders WHERE peer=? ORDER BY created DESC LIMIT 3",peer)).map(t=>states[t.state])
+  }else{
+   ctx.prompt=txt(data.prompt,240,true);
+   const start=Math.floor((now()+28800)/86400)*86400-28800;
+   const stats=await rows("SELECT created,json_extract(doc,'$.state') AS state,json_extract(doc,'$.eta') AS eta,json_extract(doc,'$.updated') AS updated,json_extract(doc,'$.total')-json_extract(doc,'$.discount') AS amount FROM orders");
+   const waiting=await one("SELECT COUNT(*) AS n FROM messages WHERE id IN (SELECT MAX(id) FROM messages WHERE role NOT IN ('activity','order') GROUP BY peer) AND role IN ('manual','guide','pending')");
+   ctx.metrics={states:states.map((_,i)=>stats.filter(s=>s.state===i).length),today:stats.filter(s=>s.created>=start).length,revenue:stats.filter(s=>s.state===4&&s.updated>=start).reduce((a,t)=>a+t.amount,0),late:stats.filter(s=>[1,2].includes(s.state)&&s.eta<now()).length,waiting:waiting.n}
+  }
+  try{return json({answer:await answer(ctx,env.SAIG_API_KEY),model:'deepseek-v4.1-flash-1214'})}
+  catch{fail('AI 店助暂时无法连接，可直接使用快捷操作。',503)}
+ }
  if(route==='dashboard'){
+ const recent=(await rows("SELECT id,peer,role,ts,body FROM messages ORDER BY id DESC LIMIT 60")).reverse();
  const list=await rows("SELECT peer, id,ts,role,substr(body,1,100) AS body,(SELECT m.role FROM messages m WHERE m.peer=t.peer AND m.role NOT IN ('activity','order') ORDER BY id DESC LIMIT 1) AS live FROM messages t WHERE id IN (SELECT MAX(id) FROM messages GROUP BY peer) ORDER BY id DESC LIMIT 500");
  const threads=list.map(t=>({...t,...(t.role==='pending'&&t.ts<now()-35?{role:'guide',body:'AI 暂不可用，顾客在等店员回复'}:{}),waiting:['manual','guide','pending'].includes(t.live)})).sort((a,b)=>Number(b.waiting)-Number(a.waiting));
  const orders=(await rows("SELECT json_remove(doc,'$.items[0].thumb','$.items[1].thumb','$.items[2].thumb','$.items[3].thumb','$.items[4].thumb','$.items[5].thumb','$.items[6].thumb','$.items[7].thumb') AS doc FROM orders ORDER BY created DESC, rowid DESC")).map(r=>clean(JSON.parse(r.doc),true));
- return json({shop,products,now:now(),orders,threads})
+ return json({shop,products,now:now(),orders,threads,recent})
  }
  if(route==='memo'){
  const o=await readOrder(data.id);check(o.internal===data.old,'备注已更新，请重新打开');
