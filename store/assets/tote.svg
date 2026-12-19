@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1173" height="1341" viewBox="0 0 1173 1341">
+<defs>
+<linearGradient id="cloth"><stop stop-color="#baa78c"/><stop offset=".04" stop-color="#f5ebd8"/><stop offset=".09" stop-color="#dfcfb9"/><stop offset=".22" stop-color="#f8edda"/><stop offset=".61" stop-color="#eee2cc"/><stop offset=".89" stop-color="#f7eedc"/><stop offset=".97" stop-color="#decdb2"/><stop offset="1" stop-color="#c9b59a"/></linearGradient>
+<linearGradient id="straps" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#c0a98a"/><stop offset=".45" stop-color="#e2d3b9"/><stop offset="1" stop-color="#f4e9d5"/></linearGradient>
+<pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 3h6M3 0v6" stroke="#84623a" stroke-opacity=".13" fill="none"/></pattern>
+<path id="body" d="M89 417 Q586 406 1084 417 L1092 1268Q1090 1317 1043 1318L130 1318Q79 1314 81 1258Z"/>
+<path id="front" d="M353 506 C350 179 397 57 564 57 S790 197 790 506"/>
+</defs>
+<path d="M408 452 Q352 94 611 85 Q856 83 830 456" stroke="#cab79e" stroke-width="76" fill="none"/>
+<use href="#body" fill="url(#cloth)" stroke="#d1bea1" stroke-width="3"/><use href="#body" fill="url(#weave)"/>
+<path d="M92 426H1083L1085 487H91Z" fill="url(#straps)"/>
+<path d="M93 433H1082M93 471H1082M95 480H1078M98 1292Q539 1302 1073 1294" stroke="#9b825f" stroke-dasharray="7 4" fill="none" stroke-width="2"/>
+<use href="#front" stroke="#bfa987" stroke-width="91" fill="none"/><use href="#front" stroke="url(#straps)" stroke-width="86" fill="none"/><use href="#front" stroke="url(#weave)" stroke-width="85" fill="none"/>
+<path d="M318 422h70v73h-70Z M318 422l70 73M318 495l70 -73 M755 422h70v73h-70Z M755 422l70 73M755 495l70 -73" stroke="#a79076" fill="none" stroke-width="3" stroke-dasharray="6 3"/>
+</svg>
